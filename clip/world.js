@@ -44,7 +44,7 @@ void main(){vec2 u=v;vec3 o;
 // финал: фишай, радиальный смаз, кислота, свет, цвет, зерно
 const mFin=mat(`uniform sampler2D c,bl,gr;uniform float t,fish,ca,acid,zoomB,bloom,rays,grain,vig,flash,inv,exp,sat,con,glitch,rot,shk,kal,desat,letter,dots;uniform vec3 fcol,shc,hic;uniform vec2 dirB,cen;const float A=${(W/H).toFixed(4)};
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float s=sin(a),o=cos(a);return c*o+cross(k,c)*s+k*dot(k,c)*(1.-o);}
-vec2 warp(vec2 u){vec2 q=(u-.5);float r2=dot(q*vec2(A,1.),q*vec2(A,1.));q*=1.+fish*(r2-.35);if(rot!=0.){vec2 p=q*vec2(A,1.);float s=sin(rot),o=cos(rot);p=mat2(o,-s,s,o)*p;q=p/vec2(A,1.);}
+vec2 warp(vec2 u){vec2 q=(u-.5);float r2=dot(q*vec2(A,1.),q*vec2(A,1.));q*=(1.+fish*(r2-.35))/(1.+max(fish,0.)*.69);if(rot!=0.){vec2 p=q*vec2(A,1.);float s=sin(rot),o=cos(rot);p=mat2(o,-s,s,o)*p;q=p/vec2(A,1.);}
  if(kal>0.){vec2 p=q*vec2(A,1.);float an=atan(p.y,p.x)+t*.25,r=length(p);float m=6.2832/8.;an=abs(mod(an,m)-m*.5);vec2 k=vec2(cos(an),sin(an))*r;q=mix(q,k/vec2(A,1.)*1.1-vec2(.1,0.),kal);}
  if(acid>0.){q+=acid*.034*vec2(sin(q.y*9.+t*2.6)+.5*sin(q.y*21.-t*3.7+q.x*6.),cos(q.x*8.-t*2.1)+.5*cos(q.x*17.+t*3.1+q.y*7.));q*=1.+acid*.05*sin(length(q)*16.-t*6.);}
  return q+.5;}
@@ -102,7 +102,7 @@ function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor
    if(sb&&(!L||L.key!==key||t<L.t-1e-6||t-L.t>.3)){poseCh(q,t,sh);sb.reset();CAST.pigs(v,0,0,1);for(let k=12;k>=0;k--){const tt=t-k/12,ff=k?(sh.f(cl((tt-sh.a)/(sh.b-sh.a)),tt,tt)||f):f;const qq=(ff.ch&&ff.ch[i])||q;poseCh(qq,tt,sh);for(let z=0;z<3;z++)sb.update(1/36);CAST.pigs(v,1/12,qq.wind)}}
    else{const dt=t-L.t;poseCh(q,t,sh);if(dt>1e-6){const n=Math.ceil(dt/.03);for(let z=0;z<n;z++)sb.update(dt/n);CAST.pigs(v,dt,q.wind)}}
    last[q.n]={key,t};finCh(q,v,s);v.scene.updateMatrixWorld(true);if(q.hold)q.hold(v,add,s)});
-  const c=typeof f.cam==='function'?f.cam():f.cam;f.cam=c;cam3.fov=c.fov||50;cam3.position.set(...c.p);cam3.up.set(0,1,0);cam3.lookAt(...c.l);if(c.r)cam3.rotateZ(c.r*D2);if(c.sh){seed(Math.floor(t*24)+7);cam3.rotateX(rr(-1,1)*c.sh*.01);cam3.rotateY(rr(-1,1)*c.sh*.01);cam3.rotateZ(rr(-1,1)*c.sh*.01)}cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+  const c=typeof f.cam==='function'?f.cam():f.cam;f.cam=c;{const fk=1+Math.max(0,(f.fx&&f.fx.fish)||0)*.69;cam3.fov=2*Math.atan(Math.tan((c.fov||50)*D2/2)*fk)/D2}cam3.position.set(...c.p);cam3.up.set(0,1,0);cam3.lookAt(...c.l);if(c.r)cam3.rotateZ(c.r*D2);if(c.sh){seed(Math.floor(t*24)+7);cam3.rotateX(rr(-1,1)*c.sh*.01);cam3.rotateY(rr(-1,1)*c.sh*.01);cam3.rotateZ(rr(-1,1)*c.sh*.01)}cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
   const cnt={};EX.forEach(q=>{const n=cnt[q.x]=(cnt[q.x]||0)+1,e=CAST.extra(q.x,n);if(!(f.ch||[]).some(c=>c.n===e.sn))lightCh(e.src,{...(s.CL||{})});s.scene.add(e.scene);add.push(e.scene);const m={...(q.m||{})};m.EYE_CLOSE=Math.max(m.EYE_CLOSE||0,blink(q.x+n,t));CAST.poseEx(e,{...q,m});if(q.hold)q.hold(e,add,s)});
   if(f.post)f.post(add,s,t);
   if(s.tick)s.tick(t,f);R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',1);R3.render(s.scene,cam3);add.forEach(m=>m.removeFromParent());U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
