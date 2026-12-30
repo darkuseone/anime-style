@@ -1,6 +1,6 @@
 // Движок: сцены three.js + фигуры-вырезки + 2D-передний план + цепочка эффектов
 import * as THREE from 'three';
-window.THREE=THREE;const W=1920,H=1080;
+window.THREE=THREE;const QS=+(new URLSearchParams(location.search).get('s')||1),W=Math.round(1920*QS),H=Math.round(1080*QS);
 const R3=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R3.setSize(W,H);R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFShadowMap;R3.toneMapping=THREE.NoToneMapping;R3.outputColorSpace=THREE.LinearSRGBColorSpace;R3.autoClear=true;document.body.append(R3.domElement);R3.domElement.id='out';
 const rt=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o});
 const mkS=()=>{const r=rt(W,H,{samples:0});r.depthTexture=new THREE.DepthTexture(W,H);r.depthTexture.type=THREE.UnsignedIntType;return r};
@@ -81,23 +81,23 @@ const dust=(p,n,x0,x1,y0,y1,z0,z1,c,sz=.02,k=1)=>{const G=new THREE.BufferGeomet
 class Cut{constructor(px=700,py=1000,m=1.95){this.c=cvs(px,py);this.t=ct(this.c);this.t.generateMipmaps=true;this.m=new THREE.Mesh(new THREE.PlaneGeometry(m*px/py,m),new THREE.MeshBasicMaterial({map:this.t,transparent:true,alphaTest:.25,side:2}));this.m.geometry.translate(0,m/2,0);this.m.castShadow=true;this.m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:this.t,alphaTest:.4});this.k='';this.h=m;this.px=px;this.py=py}
  draw(key,L,fn){if(key!==this.k){this.k=key;on(this.c,()=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,this.px,this.py);lit(this.px,this.py,L,()=>{g.translate(this.px/2,this.py);g.scale(this.py/1130,this.py/1130);fn()})});this.t.needsUpdate=true}}}
 const pool=[];const cut=i=>pool[i]||(pool[i]=new Cut());
-Object.assign(window,{ct,M,box,pl,cyl,emi,cable,shaft,dust,Cut,R3,W3:{}});
-const SETS={},built={};window.SETS=SETS;window.getSet=n=>built[n]||(built[n]=SETS[n]());
+Object.assign(window,{sign:window.sign,ct,M,box,pl,cyl,emi,cable,shaft,dust,Cut,R3,W3:{}});
+const SETS={},built={};window.SETS=SETS;window.V3w=(v,b,x=0,y=0,z=0)=>{const o=v.humanoid.getRawBoneNode(b);return o.localToWorld(new THREE.Vector3(v.v0?-x:x,y,v.v0?-z:z))};window.getSet=n=>built[n]||(built[n]=SETS[n]());
 const last={},DN=(v)=>v.humanoid;
 const placeCh=(q,t,sh,warm)=>{const v=CH[q.n];if(!v)return null;const S=q.S||CAST.rest();CAST.apply(v,S,q.o||{});v.scene.position.set(...(q.p||[0,0,0]));v.scene.rotation.y=(v.v0?Math.PI:0)+(q.ry||0)*D2;v.scene.rotation.x=(q.rx||0)*D2;v.scene.rotation.z=(q.rz||0)*D2;v.scene.scale.setScalar(q.s||1);return v};
-const finCh=(q,v,s)=>{CAST.morph(v,q.m||{});CAST.eyes(v,...(q.e||[0,0]));if(q.n==='girl')CAST.makeup(v,q.mk||s.mk||{});if(v.jacket)v.jacket.forEach(o=>o.visible=q.jk!==0);lightCh(v,{...(s.CL||{}),...(q.L||{})});v.meshes.forEach(o=>o.castShadow=!/Eye|Brow|Mouth/.test((Array.isArray(o.material)?o.material[0]:o.material).name)&&q.shadow!==0)};
+const finCh=(q,v,s)=>{CAST.morph(v,q.m||{});CAST.eyes(v,...(q.e||[0,0]));if(q.n==='girl'||q.n==='ref')CAST.makeup(v,q.mk||s.mk||{});if(v.jacket)v.jacket.forEach(o=>o.visible=q.jk!==0);lightCh(v,{...(s.CL||{}),...(q.L||{})});v.meshes.forEach(o=>o.castShadow=!/Eye|Brow|Mouth/.test((Array.isArray(o.material)?o.material[0]:o.material).name)&&q.shadow!==0)};
 const cam3=new THREE.PerspectiveCamera(50,W/H,.05,260);
-function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor(t*12+1e-6),td=k12/12;BO=k12;const f=sh.f(u,t,td)||{};
- let hasF=0;if(f.fg){hasF=1;on(fgC,()=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);_k=0;f.fg()});fgT.needsUpdate=true}
- const U=mComp.uniforms;if(f.set){const s=getSet(f.set);if(f.mood&&s.mood)s.mood(f.mood);s.scene.traverse(o=>{if(o.userData.sh)o.material.uniforms.t.value=t});if(s.tick)s.tick(t,f);
-  const c=f.cam;cam3.fov=c.fov||50;cam3.position.set(...c.p);cam3.up.set(0,1,0);cam3.lookAt(...c.l);if(c.r)cam3.rotateZ(c.r*D2);if(c.sh){seed(Math.floor(t*24)+7);cam3.rotateX(rr(-1,1)*c.sh*.01);cam3.rotateY(rr(-1,1)*c.sh*.01);cam3.rotateZ(rr(-1,1)*c.sh*.01)}cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor(t*12+1e-6),td=k12/12;BO=k12;let f=sh.f(u,t,td)||{};if(typeof f.cam==='function')f=sh.f(u,t,t)||{};
+ let hasF=0;if(f.fg){hasF=1;on(fgC,()=>{g.setTransform(QS,0,0,QS,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,1920,1080);_k=0;f.fg()});fgT.needsUpdate=true}
+ const U=mComp.uniforms;if(f.set){const s=getSet(f.set);if(s.mood)s.mood(f.mood||'sunset');s.scene.traverse(o=>{if(o.userData.sh)o.material.uniforms.t.value=t});
   const add=[];(f.cuts||[]).forEach((q,i)=>{const C=cut(i);_k=0;C.draw(sh.id+'|'+i+'|'+(q.st?'s':k12),{...(s.L||{}),...(q.L||{})},q.draw);C.m.position.set(...q.p);C.m.scale.setScalar(q.s||1);if(q.flip)C.m.scale.x*=-1;C.m.rotation.set(0,q.ry??Math.atan2(cam3.position.x-q.p[0],cam3.position.z-q.p[2]),(q.rz||0)*D2);C.m.material.color.set(q.tint||s.tint||'#ffffff').multiplyScalar(q.k??1);C.m.castShadow=q.shadow!==0;s.scene.add(C.m);add.push(C.m)});
   (f.ch||[]).forEach((q,i)=>{const v=CH[q.n];if(!v)return;s.scene.add(v.scene);add.push(v.scene);const sb=v.springBoneManager,key=sh.id;const L=last[q.n];
    if(sb&&q.wind!==undefined||sb){sb.joints.forEach(j=>{if(j._g===undefined){j._g=j.settings.gravityPower;j._d=j.settings.gravityDir.clone()}const w=q.wind;if(w){const n=Math.sin(t*9+i)*.35+Math.sin(t*23+i*2)*.2;j.settings.gravityDir.set(w[0]*(1+n),w[1]+n*.4-.35,w[2]*(1+n)).normalize();j.settings.gravityPower=Math.hypot(...w)}else{j.settings.gravityDir.copy(j._d);j.settings.gravityPower=j._g}})}
    if(sb&&(!L||L.key!==key||t<L.t-1e-6||t-L.t>.3)){placeCh(q,t,sh);v.humanoid.update();v.scene.updateMatrixWorld(true);sb.reset();for(let k=10;k>=0;k--){const tt=t-k/12,ff=k?(sh.f(cl((tt-sh.a)/(sh.b-sh.a)),tt,tt)||f):f;const qq=(ff.ch&&ff.ch[i])||q;placeCh(qq,tt,sh);v.humanoid.update();v.scene.updateMatrixWorld(true);sb.update(1/12)}}
    else{placeCh(q,t,sh);v.humanoid.update();v.scene.updateMatrixWorld(true);if(sb&&L)sb.update(Math.min(.1,Math.max(1e-4,t-L.t)))}
    last[q.n]={key,t};finCh(q,v,s);v.scene.updateMatrixWorld(true);if(q.hold)q.hold(v,add,s)});
-  R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',1);R3.render(s.scene,cam3);add.forEach(m=>s.scene.remove(m));U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
+  const c=typeof f.cam==='function'?f.cam():f.cam;f.cam=c;cam3.fov=c.fov||50;cam3.position.set(...c.p);cam3.up.set(0,1,0);cam3.lookAt(...c.l);if(c.r)cam3.rotateZ(c.r*D2);if(c.sh){seed(Math.floor(t*24)+7);cam3.rotateX(rr(-1,1)*c.sh*.01);cam3.rotateY(rr(-1,1)*c.sh*.01);cam3.rotateZ(rr(-1,1)*c.sh*.01)}cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+  if(s.tick)s.tick(t,f);R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',1);R3.render(s.scene,cam3);add.forEach(m=>m.removeFromParent());U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
   if(s.sun){const q=new THREE.Vector3(...s.sun).project(cam3);f._sun=q.z<1?[q.x*.5+.5,q.y*.5+.5]:null}}else U.only.value=1;
  U.hasF.value=hasF;U.blur.value=f.blur||0;U.ink.value=f.ink??1;U.t.value=t;U.sway.value=f.sway||0;pass(mComp,target);return f}
 window.renderAt=(t,shots)=>{const i=shots.findIndex(s=>t>=s.a-1e-6&&t<s.b-1e-6),A=shots[i<0?shots.length-1:i];let nx=null,k=0,tr=null;
@@ -110,4 +110,4 @@ window.renderAt=(t,shots)=>{const i=shots.findIndex(s=>t>=s.a-1e-6&&t<s.b-1e-6),
  const u=mFin.uniforms;u.c.value=src;u.bl.value=Q1.texture;u.gr.value=G1.texture;u.t.value=t;for(const q in X)if(u[q]){const x=X[q];if(q==='fcol')u[q].value.setStyle(x,THREE.LinearSRGBColorSpace);else if(q==='shc'||q==='hic')u[q].value.setRGB(...x);else if(Array.isArray(x))u[q].value.set(...x);else u[q].value=x}
  pass(mFin,null)};
 await Promise.all([...document.fonts].map(f=>f.load().catch(()=>0)));
-await import('./cast.js');await import('./sets.js');await import('./shots.js').catch(e=>console.error('shots',e.message));window.READY=1;
+await import('./cast.js');await import('./sets.js');window.PROP=(await import('./sets2.js')).PROP;await import('./shots.js').catch(e=>console.error('shots',e.message));window.READY=1;

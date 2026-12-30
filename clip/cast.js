@@ -79,7 +79,7 @@ const load=async(n,prep)=>{const G=await ld.loadAsync('models/'+n+'.vrm'),v=G.us
 const adult=(v,hs,leg)=>{v.humanoid.getRawBoneNode('head').scale.setScalar(hs);v.leg=leg;for(const s of['left','right'])v.humanoid.getRawBoneNode(s+'UpperLeg').scale.y=leg};
 // ===== героиня =====
 const BL=['#6b5236','#b79a68','#ecdcae','#dcc592','#8d6f45','#fffbe6'];
-async function girl(){const v=await load('AvatarSample_B',(I,v)=>{const F=find(I,/Face_00_SKIN/),sk=skinTo([206,152,130],[246,214,196]);
+async function girl(alt){const v=await load('AvatarSample_B',(I,v)=>{const F=find(I,/Face_00_SKIN/),sk=skinTo([206,152,130],[246,214,196]);
   const face=px(F.image,(a,i)=>{const l=lum(a,i);if(a[i+2]>a[i]*.9&&l<.32){a[i]=92;a[i+1]=70;a[i+2]=46}else sk(a,i)},2048);
   // стереть румянец-штрихи и старые губы, уложить ровную кожу
   on(face,()=>{const k='#f6d6c4';for(const d of[-1,1])for(let i=0;i<4;i++)soft(1024+d*312,1330,190,k,1);for(let i=0;i<5;i++)soft(1024,1556,130,k,1);for(let i=0;i<3;i++)soft(1024,1400,46,k,1)});
@@ -91,12 +91,12 @@ async function girl(){const v=await load('AvatarSample_B',(I,v)=>{const F=find(I
    // лого на лямках закрыть
    for(const[x,y]of[[95,18],[1650,20]])rect(x,y,340,62,'#17151c');rect(596,260,70,80,'#17151c');rect(1385,245,70,90,'#17151c');g.fillStyle='#17151c';g.fillRect(488,560,1072,140)});
   const hu=n=>hairTex(find(I,n).image,Object.assign([...BL],{s:+String(n).match(/\d+/)[0]}));
-  const iris=px(find(I,/EyeIris/).image,(a,i)=>{const q=ramp([[0,hx('#0e1210')],[.18,hx('#26352c')],[.42,hx('#5d7a5c')],[.7,hx('#9fb58c')],[1,hx('#dbe6c4')]],lum(a,i));for(let j=0;j<3;j++)a[i+j]=q[j]});
+  const iris=px(find(I,/EyeIris/).image,(a,i)=>{const q=ramp(alt?[[0,hx('#1a0206')],[.18,hx('#5a0614')],[.42,hx('#d81030')],[.7,hx('#ff5a4a')],[1,hx('#ffd0b0')]]:[[0,hx('#0e1210')],[.18,hx('#26352c')],[.42,hx('#5d7a5c')],[.7,hx('#9fb58c')],[1,hx('#dbe6c4')]],lum(a,i));for(let j=0;j<3;j++)a[i+j]=q[j]});
   on(iris,()=>{g.globalCompositeOperation='source-atop';for(const x of[300,724])circ(x,545,26,'#0a0c0a'),ring(x,500,120,16,'rgba(14,22,16,.0)')});
   const hl=cvs(1024,1024);on(hl,()=>{for(const x of[262,696])circ(x,470,17,'#fff',22)});
   const brow=px(find(I,/FaceBrow/).image,(a,i)=>{a[i]=112;a[i+1]=86;a[i+2]=58});
   const el=px(find(I,/FaceEyeline/).image,(a,i)=>{const pk=a[i]>150&&a[i+1]<150,l=lum(a,i);if(pk){a[i]=120;a[i+1]=62;a[i+2]=66;a[i+3]*=.35}else{a[i]=l*50+14;a[i+1]=l*30+8;a[i+2]=l*34+14}});
-  const top=px(find(I,/Tops/).image,(a,i)=>{const l=lum(a,i),q=ramp([[0,hx('#10150f')],[.25,hx('#37432e')],[.6,hx('#56663f')],[1,hx('#7f8a5c')]],Math.min(1,l*(l>.45?.68:1.6)));for(let j=0;j<3;j++)a[i+j]=q[j]});
+  const top=px(find(I,/Tops/).image,(a,i)=>{const l=lum(a,i),q=ramp(alt?[[0,hx('#180408')],[.25,hx('#6a0c1e')],[.6,hx('#b81832')],[1,hx('#ff5a5a')]]:[[0,hx('#10150f')],[.25,hx('#4c5e36')],[.6,hx('#7a9048')],[1,hx('#aebf74')]],Math.min(1,l*(l>.45?.68:1.6)));for(let j=0;j<3;j++)a[i+j]=q[j]});
   const shoe=px(find(I,/Shoes/).image,(a,i)=>{if(a[i+2]>a[i]*1.5){a[i]=235;a[i+1]=235;a[i+2]=230}});on(shoe,()=>{const q=shoe.width/1024;g.scale(q,q);g.globalCompositeOperation='source-atop';rect(228,528,170,40,'#17151b');rect(622,528,170,40,'#17151b');g.save();g.translate(290,650);g.rotate(-.2);rect(-130,-34,240,62,'#17151b');g.restore();g.save();g.translate(735,650);g.rotate(.2);rect(-110,-34,240,62,'#17151b');g.restore();rect(560,190,90,70,'#9a9a9a')});
   const h1=hu(/HAIR_01/),h2=hu(/HAIR_02/);v._h=h2;
   return k=>/Face_00_SKIN/.test(k)?face:/Body_00/.test(k)?body:/HAIR_01/.test(k)?h1:/HAIR_02/.test(k)?h2:/HAIR_05/.test(k)?hu(/HAIR_05/):/EyeIris/.test(k)?iris:/EyeHighlight/.test(k)?hl:/FaceBrow/.test(k)?brow:/FaceEyeline/.test(k)?el:/Tops/.test(k)?top:/Shoes/.test(k)?shoe:null});
@@ -138,8 +138,8 @@ async function guy(o){const v=await load(o.m||'AvatarSample_C',(I,v)=>{const F=f
 const rgbS=a=>`rgb(${a.map(Math.round)})`;
 const CH={};window.CH=CH;window.CAST={sample,mo,yawOf,blend,mir,rest,quat,apply,morph,eyes,makeup,dur,BN,MJ,mesh};
 const src=await load('AvatarSample_C',()=>()=>null);
-CH.girl=await girl();const bt=find(src.tex,/x^/)||null;{const im=mesh(src,/Bottoms/)[0].material;const m0=(Array.isArray(im)?im[0]:im).map;const c=px(m0.image,(a,i)=>{const q=ramp([[0,hx('#08080b')],[.1,hx('#1d1d24')],[.22,hx('#34343d')],[1,hx('#6a6a76')]],lum(a,i));for(let j=0;j<3;j++)a[i+j]=q[j]});wear(CH.girl,src,/Bottoms/,tx(c,m0))}makeup(CH.girl,{});
-const want=window.WANT||['red','blue','green'];const DEF={red:{top:'#5e1422',leg:'#17151c',hair:'#1b1412',stripe:1,cut:1,eye:'#5a4a30'},blue:{top:'#16203a',leg:'#16203a',hair:'#3a2f26',buzz:1,stripe:1,stub:1,eye:'#5b6f7a'},green:{top:'#1b1b20',leg:'#1b1b20',hair:'#14110f',buzz:1,cap:'#1c1c20',stripe:1,plast:1,eye:'#4a4030'}};
+for(const[nm,al]of[['girl',0],['ref',1]]){CH[nm]=await girl(al);{const im=mesh(src,/Bottoms/)[0].material;const m0=(Array.isArray(im)?im[0]:im).map;const c=px(m0.image,(a,i)=>{const q=ramp([[0,hx('#08080b')],[.1,hx('#1d1d24')],[.22,hx('#34343d')],[1,hx('#6a6a76')]],lum(a,i));for(let j=0;j<3;j++)a[i+j]=q[j]});wear(CH[nm],src,/Bottoms/,tx(c,m0))}makeup(CH[nm],{});}
+const want=window.WANT||['red','blue','green','nast'];const DEF={red:{top:'#a01c30',leg:'#a01c30',hair:'#1b1412',stripe:1,cut:1,eye:'#5a4a30'},blue:{top:'#2a4cae',leg:'#2a4cae',hair:'#3a2f26',buzz:1,stripe:1,stub:1,eye:'#5b6f7a'},green:{top:'#1f8058',leg:'#1f8058',hair:'#14110f',buzz:1,cap:'#1c1c20',stripe:1,plast:1,eye:'#4a4030'},nast:{m:'AvatarSample_A',top:'#c8407e',leg:'#2a2440',hair:'#6e1420',eye:'#4a3a2a',eyeS:.72}};
 for(const n of want)CH[n]=await guy(DEF[n]);
 // ---------- свет персонажа: всё в координатах кадра ----------
 window.lightCh=(v,L={})=>{const U=v.U,n=(u,a)=>u.value.set(...a).normalize();n(U.kd,L.kd||[-.6,.45,.55]);U.key.value.set(L.key||'#ffffff').multiplyScalar(L.kk??1);U.shd.value.set(L.shd||'#7a6090').multiplyScalar(L.sk??1);U.deep.value.set(L.deep||'#2a1c3c');U.rc1.value.set(L.r1||'#000').multiplyScalar(L.rk??1.6);U.rc2.value.set(L.r2||'#000').multiplyScalar(L.rk2??1);n(U.rd1,L.rd1||[1,.25,.1]);n(U.rd2,L.rd2||[-1,.1,.1]);U.th.value=L.th??.1;U.sk.value=L.cast??1;U.rw.value=L.rw??.6;U.hat.value=L.hat??0;U.tint.value.set(L.tint||'#fff').multiplyScalar(L.tk??1);U.ow.value=L.ow??.0011};
