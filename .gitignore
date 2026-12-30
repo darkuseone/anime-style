@@ -1,4 +1,5 @@
 node_modules/
 out/
+models/
 *.mp3
 *.wav

@@ -1,0 +1,5 @@
+// Отдельные кадры: node frame.cjs out_prefix t1 t2 ... | или -e "код, задающий window.shots" 
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const s=await require('./srv.cjs')();const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/404|GPU stall/.test(m.text()))console.log(m.type(),m.text().slice(0,900))});
+await p.goto(`http://127.0.0.1:${s.address().port}/index.html`);await p.waitForFunction('window.READY',null,{timeout:180000});const A=process.argv.slice(2);let o=A.shift();if(A[0]==='-e'){A.shift();await p.evaluate(fs.readFileSync(A.shift(),'utf8'))}
+for(const t of A){const q=Date.now();const d=await p.evaluate(t=>{renderAt(t,window.shots);return document.getElementById('out').toDataURL('image/jpeg',.93)},+t);fs.writeFileSync(`${o}_${t}.jpg`,Buffer.from(d.split(',')[1],'base64'));console.log(t,Date.now()-q,'ms')}
+await b.close();s.close()})()
