@@ -31,14 +31,15 @@ export const paint=(m,o={})=>{if(m._pt)return m;m._pt=1;m.customProgramCacheKey=
  vec4 a_=texture2D(nt,q_*.23),b_=texture2D(nt,q_*vec2(.62,.41)+a_.r*.06),c_=texture2D(nt,q_*1.7+.31);
  vec3 A_=max(diffuseColor.rgb,vec3(.003)),I_=max(outgoingLight-totalEmissiveRadiance,vec3(0.))/A_;
  // ступени: свет ложится слоями краски, граница слоя рваная от кисти
- float l_=dot(I_,vec3(.3,.55,.15))+.004,k_=log2(l_)*1.35+(b_.g-.5)*1.5+(c_.r-.5)*.35,f_=fract(k_),w_=clamp(fwidth(k_)*.9,.02,.5),q0_=floor(k_)+smoothstep(.5-w_,.5+w_,f_);
- I_*=mix(1.,exp2((q0_-k_+(b_.g-.5)*1.5)/1.35),.62);
+ float l_=dot(I_,vec3(.3,.55,.15))+.004,ds_=1./(1.+length(fwidth(q_))*${o.loc?'0.':'90.'}),bn_=(b_.g-.5)*mix(.55,1.5,wl_)*ds_+(a_.r-.5)*mix(1.1,.3,wl_),k_=log2(l_)*1.35+bn_+(c_.r-.5)*.35*ds_,f_=fract(k_),w_=clamp(fwidth(k_)*.9,.02,.5),q0_=floor(k_)+smoothstep(.5-w_,.5+w_,f_);
+ I_*=mix(1.,exp2((q0_-k_+bn_)/1.35),.62);
  // фактура: мазок, пятна грязи, потёки по стенам, трещины, крупа
  float gr_=smoothstep(.50,.80,a_.r*.7+c_.r*.3),st_=wl_*smoothstep(.55,.85,texture2D(nt,vec2(q_.x*1.9,q_.y*.045)).r)*.8;
- vec3 T_=A_*(1.+(b_.g-.5)*${(.5*(o.k??1)).toFixed(3)}+(c_.a-.5)*${(.26*(o.k??1)).toFixed(3)});
+ vec3 T_=A_*(1.+(b_.g-.5)*mix(.5,1.,wl_)*ds_*${(.5*(o.k??1)).toFixed(3)}+(c_.a-.5)*ds_*${(.26*(o.k??1)).toFixed(3)});
  T_=mix(T_,T_*vec3(.50,.43,.46),clamp(gr_*.75+st_*.55,0.,.85)*${(.8*(o.k??1)).toFixed(3)});
  T_*=1.-${(.55*(o.k??1)).toFixed(3)}*smoothstep(.25,.75,c_.b)*smoothstep(.35,.6,a_.r);
- outgoingLight=T_*I_+totalEmissiveRadiance;}
+ vec3 o_=T_*I_;float mx_=max(o_.r,max(o_.g,o_.b));if(mx_>.8)o_*=(.8+.38*(1.-exp(-(mx_-.8)*.7)))/mx_;// пересвет ложится мягким плечом, рисунок ткани не сгорает
+ outgoingLight=o_+totalEmissiveRadiance;}
  #include <opaque_fragment>
  #ifdef OPAQUE
  gl_FragColor.a=${o.ch?'1.':'0.'};
