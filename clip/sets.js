@@ -4,8 +4,8 @@ const sun=(s,c,k,p,l,r=6,far=30)=>{const d=new TH.DirectionalLight(c,k);d.positi
 const pt=(s,c,k,x,y,z,d=8,sh=0)=>{const l=new TH.PointLight(c,k,d,1.6);l.position.set(x,y,z);if(sh){l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.004}s.add(l);return l};
 // ===== Комната: закат, ковёр, попугай =====
 SETS.room=()=>{const s=scene(),L={dir:-1,amb:'#b684b8',key:'#fff6e6',rims:[{c:'#ffb050',x:-7,y:2,b:3},{c:'#7a5aff',x:5,y:1,b:3,a:.5}]};
- amb(s,'#a070c8','#5a2838',1.25);const K=sun(s,'#ff9a48',7.5,[-7,3.9,-1.4],[0,.5,.2],4.5,16);
- const wall=M({map:ct(T.wallpaper(),2.4,1.6)});pl(s,6,2.7,0,1.35,-2.2,wall);pl(s,5,2.7,3,1.35,.3,wall,0,-Math.PI/2);pl(s,6,5,0,0,.3,M({map:ct(T.parquet(),2.4,2)}),-Math.PI/2);pl(s,6,5,0,2.7,.3,'#a88a88',Math.PI/2);
+ amb(s,'#a884e0','#8a4450',1.95);const K=sun(s,'#ff9a48',7.5,[-7,3.9,-1.4],[0,.5,.2],4.5,16);
+ const wall=M({map:ct(T.wallpaper(),2.4,1.6),_k:.55});pl(s,6,2.7,0,1.35,-2.2,wall);pl(s,5,2.7,3,1.35,.3,wall,0,-Math.PI/2);pl(s,6,5,0,0,.3,M({map:ct(T.parquet(),2.4,2)}),-Math.PI/2);pl(s,6,5,0,2.7,.3,'#a88a88',Math.PI/2);
  // стена с окном слева
  const wl=(w,h,y,z)=>{const q=box(s,.16,h,w,-3.05,y,z,wall);return q};wl(1.6,2.7,1.35,-1.45);wl(1.9,2.7,1.35,1.85);wl(1.6,.85,.42,.1);wl(1.6,.3,2.56,.1);
  for(const z of[-.66,.1,.88])box(s,.1,1.6,.06,-3.05,1.62,z,'#f0e4d4');box(s,.1,.06,1.6,-3.05,2.1,.1,'#f0e4d4');box(s,.1,.07,1.6,-3.05,.86,.1,'#f0e4d4');box(s,.34,.05,1.8,-2.9,.84,.1,'#e8dccc');
@@ -26,7 +26,7 @@ SETS.room=()=>{const s=scene(),L={dir:-1,amb:'#b684b8',key:'#fff6e6',rims:[{c:'#
  const al=new TH.Group();al.position.set(.42,.62,-1.62);s.add(al);const face=tx(256,256,()=>{circ(128,128,126,'#e02a48');circ(128,128,106,'#fff8e8');for(let i=0;i<12;i++)at(128,128,i*30,1,()=>rect(-4,-98,8,18,'#2a1020'));text('12',128,58,30,'Russo One','#2a1020');stripe('M128,128L166,176',12,'#2a1020');stripe('M128,128L128,48',8,'#2a1020');circ(128,128,12,'#e02a48')});const cf=cyl(al,.09,.09,.07,0,0,0,'#e02a48',24);cf.rotation.x=Math.PI/2;const fc=new TH.Mesh(new TH.CircleGeometry(.088,32),M({map:face}));fc.position.z=.037;al.add(fc);for(const d of[-1,1]){const b=new TH.Mesh(new TH.SphereGeometry(.042,16,8,0,6.3,0,1.6),M({color:'#ffd060'}));b.position.set(d*.06,.09,0);b.rotation.z=-d*.5;al.add(b)}s.userData.al=al;
  cyl(s,.045,.045,.12,.64,.58,-1.76,M({map:T.jar()}));cyl(s,.047,.047,.03,.64,.655,-1.76,'#ff3a8a');cyl(s,.035,.03,.1,.36,.57,-1.8,M({color:'#a8d8f0',transparent:true,opacity:.5}));
  // клетка с Кешей
- cyl(s,.02,.02,1.25,-2.35,.62,-1.7,'#8a7a6a');cyl(s,.2,.22,.04,-2.35,.02,-1.7,'#5a4a44');cyl(s,.24,.24,.05,-2.35,1.25,-1.7,'#ffd060',20);for(let i=0;i<20;i++){const a=i/20*6.283,q=cable(s,[[-2.35+Math.cos(a)*.23,1.27,-1.7+Math.sin(a)*.23],[-2.35+Math.cos(a)*.23,1.7,-1.7+Math.sin(a)*.23],[-2.35+Math.cos(a)*.12,1.86,-1.7+Math.sin(a)*.12],[-2.35,1.9,-1.7]],.005,'#ffe090');q.castShadow=false}
+ cyl(s,.02,.02,1.25,-2.35,.62,-1.7,'#8a7a6a');cyl(s,.2,.22,.04,-2.35,.02,-1.7,'#5a4a44');
  // стенка с книгами, телевизор, стол, вещи
  const wd=M({color:'#7a4226'});box(s,.5,2.3,1.7,2.72,1.15,-1.2,wd);pl(s,1.6,.8,2.46,1.55,-1.2,M({map:T.shelf()}),0,-Math.PI/2);pl(s,1.6,.42,2.46,2.05,-1.2,M({map:T.shelf(2)}),0,-Math.PI/2);for(let i=0;i<3;i++){pl(s,.5,.9,2.455,.6,-1.73+i*.53,'#935431',0,-Math.PI/2);cyl(s,.018,.018,.03,2.44,.7,-1.6+i*.53,'#ffd060')}
  for(const[k,x,y,r]of[[0,1.35,1.75,-.04],[1,1.9,1.55,.05],[3,1.02,1.15,.08]]){pl(s,.42,.6,x,y,-2.18,M({map:T.poster(k)}),0,0,r)}pl(s,.5,.7,2.98,1.6,1,M({map:T.poster(2)}),0,-Math.PI/2);

@@ -1,5 +1,5 @@
 // Персонажи: VRoid-скелет, текстуры перекрашены кодом, свой аниме-шейдер, движения из мокапа CMU
-import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{VRMLoaderPlugin,VRMUtils,VRMSpringBoneCollider,VRMSpringBoneColliderShapeSphere}from'@pixiv/three-vrm';import{SH,OL,GU}from'./toon.js';import{clone as SKC}from'three/addons/utils/SkeletonUtils.js';
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{VRMLoaderPlugin,VRMUtils,VRMSpringBoneCollider,VRMSpringBoneColliderShapeSphere}from'@pixiv/three-vrm';import{SH,OL,GU}from'./toon.js';import*as FEET from'./feet.js';import{clone as SKC}from'three/addons/utils/SkeletonUtils.js';
 const V3=(...a)=>new THREE.Vector3(...a),C3=c=>new THREE.Color(c);
 const ld=new GLTFLoader();ld.register(p=>new VRMLoaderPlugin(p));
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -37,15 +37,21 @@ function sample(c,t,o={}){const[of,n]=MJ.clips[c];let f=t*24;if(o.ping){f=f%(2*n
  const r=[0,1,2].map(q=>lerp(MB[a+80+q],MB[b+80+q],k)/4000);return{Q,r}}
 // разворот клипа: yaw таза в момент t0 становится нулём; lock — таз всегда смотрит вперёд
 const yawOf=q=>{const v=V3(0,0,1).applyQuaternion(q);return Math.atan2(v.x,v.z)};
-const Y0={};function mo(c,t,o={}){const t0=o.t0??0,k=c+t0;if(!(k in Y0)){const s=sample(c,t0);Y0[k]=[yawOf(s.Q[0]),s.r]}const S=sample(c,t,o),y=(o.lock?yawOf(S.Q[0]):Y0[k][0])-(o.yaw||0)*D2,q=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),-y);S.Q[0].premultiply(q);const r=V3(S.r[0]-Y0[k][1][0],0,S.r[2]-Y0[k][1][2]).applyAxisAngle(V3(0,1,0),-y);S.r=[r.x,S.r[1],r.z];return o.mir?mir(S):S}
-const blend=(A,B,k)=>({Q:A.Q.map((q,i)=>q.clone().slerp(B.Q[i],k)),r:A.r.map((x,i)=>lerp(x,B.r[i],k))});
-const mir=A=>{const sw=[0,1,2,3,4,5,7,6,9,8,11,10,13,12,15,14,17,16,19,18];return{Q:sw.map(i=>{const q=A.Q[i];return new THREE.Quaternion(q.x,-q.y,-q.z,q.w)}),r:[-A.r[0],A.r[1],A.r[2]]}};
+FEET.init(sample,c=>MJ.clips[c][1]);
+// lock — стоит на месте. Сидящим таз держим точкой; у походок, показанных «стоя», ноги берём у стоящего человека
+const SITC=/^(114_|13_0[46]|22_03|23_03|85_|90_|13[59]_|140_0[13]|113_15|143_18)/,WLKC=/^(91_|142_|81_18|133_|104_|132_|82_(09|1)|137_(04|16|20|24|38|42))/;
+const Y0={};function mo(c,t,o={}){if(o.lock&&WLKC.test(c)){const U=sample(c,t,o),y=yawOf(U.Q[0]),I=o.leg||['82_08',0,8.4],L=FEET.stand(I[0],I[1]+pong(t+c.length*1.7,I[2]),{}),q=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),-y);const h=U.Q[0].clone().premultiply(q);L.Q[1].copy(L.Q[0].clone().invert().multiply(h).multiply(U.Q[1]));for(let i=2;i<14;i++)L.Q[i]=U.Q[i];if(o.yaw){L.Q[0].premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),o.yaw*D2))}return o.mir?mir(L):L}
+ if(o.lock&&!SITC.test(c)){const S=FEET.stand(c,t,o);return o.mir?mir(S):S}
+ const t0=o.t0??0,k=c+t0;if(!(k in Y0)){const s=sample(c,t0);Y0[k]=[yawOf(s.Q[0]),s.r]}const S=sample(c,t,o),y=(o.lock?yawOf(S.Q[0]):Y0[k][0])-(o.yaw||0)*D2,q=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),-y);S.Q[0].premultiply(q);const r=V3(S.r[0]-Y0[k][1][0],0,S.r[2]-Y0[k][1][2]).applyAxisAngle(V3(0,1,0),-y);S.r=o.lock?[0,S.r[1],0]:[r.x,S.r[1],r.z];if(o.lock)S.rt=1;return o.mir?mir(S):S}
+const pong=(t,L)=>{t=((t%(2*L))+2*L)%(2*L);return t>L?2*L-t:t};
+const blend=(A,B,k)=>{const ra=A.rt||!B.rt?A.r:[0,A.r[1],0],rb=B.rt||!A.rt?B.r:[0,B.r[1],0];return{Q:A.Q.map((q,i)=>q.clone().slerp(B.Q[i],k)),r:ra.map((x,i)=>lerp(x,rb[i],k)),rt:A.rt||B.rt,ft:FEET.mix(A,B,k)}};
+const mir=A=>{const sw=[0,1,2,3,4,5,7,6,9,8,11,10,13,12,15,14,17,16,19,18];return{Q:sw.map(i=>{const q=A.Q[i];return new THREE.Quaternion(q.x,-q.y,-q.z,q.w)}),r:[-A.r[0],A.r[1],A.r[2]],rt:A.rt,ft:FEET.mirror(A.ft)}};
 // поза из градусов
 const rest=()=>({Q:BN.map(()=>new THREE.Quaternion),r:[0,1,0]});
 const quat=(x,y,z)=>new THREE.Quaternion().setFromEuler(E3.set(x*D2,y*D2,z*D2,'YXZ'));
 // apply: v, S (sample), o{root:[x,y,z] множитель корня, add:{bone:[x,y,z]}, set:{...}, fist:[l,r], fing}
 function apply(v,S,o={}){const h=v.humanoid;BN.forEach((b,i)=>{const n=h.getNormalizedBoneNode(b);if(!n)return;let q=S.Q[i].clone();if(o.set&&o.set[b])q=quat(...o.set[b]);if(o.add&&o.add[b])q.multiply(quat(...o.add[b]));if(v.v0)n.quaternion.set(-q.x,q.y,-q.z,q.w);else n.quaternion.copy(q)});
- const hp=h.getNormalizedBoneNode('hips');if(!v._hy)v._hy=hp.position.y;const R=o.root||[0,1,0],H=v._hy*(v.leg||1),s=v.v0?-1:1;hp.position.set(s*S.r[0]*R[0]*H,H*lerp(1,S.r[1],R[1])+(o.y||0),s*S.r[2]*R[2]*H);
+ const hp=h.getNormalizedBoneNode('hips');if(!v._hy)v._hy=hp.position.y;const R=o.root||(S.rt?[1,1,1]:[0,1,0]),H=v._hy*(v.leg||1),s=v.v0?-1:1;hp.position.set(s*S.r[0]*R[0]*H,H*lerp(1,S.r[1],R[1])+(o.y||0),s*S.r[2]*R[2]*H);
  ['left','right'].forEach((s,si)=>{const c=(o.fist||[.35,.35])[si],d=(s=='left'?1:-1),F=o.fing&&o.fing[si];FG.forEach((f,i)=>['Proximal','Intermediate','Distal'].forEach((j,k)=>{const n=h.getNormalizedBoneNode(s+f+j);if(!n)return;const c1=F?F[i]:c;const z=-d*c1*[68,88,60][k],y=k?0:(1.5-i)*6*d*(1-c1);n.quaternion.copy(quat(0,y,z));if(v.v0)n.quaternion.set(-n.quaternion.x,n.quaternion.y,-n.quaternion.z,n.quaternion.w)}));['Metacarpal','Proximal','Distal'].forEach((j,k)=>{const n=h.getNormalizedBoneNode(s+'Thumb'+j);if(n)n.rotation.set(0,(v.v0?1:1)*d*(F?(F[4]??.4):c)*[22,30,42][k]*D2,0)})})}
 const morph=(v,o)=>v.scene.traverse(q=>{if(!q.morphTargetDictionary||!q.morphTargetInfluences)return;for(const k in q.morphTargetDictionary)q.morphTargetInfluences[q.morphTargetDictionary[k]]=o[k.replace(/^.*Fcl_/,'').toUpperCase()]||0});
 const eyes=(v,x,y)=>['leftEye','rightEye'].forEach(b=>{const n=v.humanoid.getNormalizedBoneNode(b);if(n){const q=quat(-y*9,x*11,0);n.quaternion.set(v.v0?-q.x:q.x,q.y,0,q.w);const r=v.humanoid.getRawBoneNode(b);r&&r.quaternion.copy(n.quaternion)}});
@@ -156,6 +162,8 @@ const exs={};const extra=(ty,i)=>{const k=ty+'#'+i;if(exs[k])return exs[k];const
  if(ba){const f=S.v0?-1:1,ad=(b,G,c,p,r=[0,0,0],s=[1,1,1])=>{const m=new THREE.Mesh(G,new THREE.MeshLambertMaterial({color:c,side:2}));SH(m.material,S.U,0);const ot=new THREE.MeshLambertMaterial({side:THREE.BackSide});OL(ot,S.U,'#050308');const q=new THREE.Mesh(G,ot),H=new THREE.Group();H.add(m,q);H.position.set(...p);H.rotation.set(...r);H.scale.set(...s);m.castShadow=true;e.humanoid.getRawBoneNode(b).add(H)};
   const c=ty=='b1'?'#d8d0c0':'#a83040';ad('head',new THREE.SphereGeometry(.125,24,16,0,6.284,0,2.0),c,[0,.085,-.016*f],[-.45*f,0,0],[1,1.06,1.02]);ad('head',new THREE.ConeGeometry(.03,.07,8),c,[0,-.03,.062*f],[.3,0,0]);ad('hips',new THREE.CylinderGeometry(.15,.27,.62,20,1,true),ty=='b1'?'#4a3a5a':'#5a4030',[0,-.22,0]);ad('upperChest',new THREE.SphereGeometry(.17,20,14),ty=='b1'?'#5a6a8a':'#7a4a3a',[0,-.04,0],[0,0,0],[1.15,1.35,.95]);e.scale=.93}
  return exs[k]=e};
+const soleOf=v=>{const sv=[];v.scene.traverse(b=>{if(b.isBone||b.type==='Object3D')sv.push([b,b.quaternion.clone(),b.position.clone()])});const O=FEET.measure(v,()=>apply(v,rest(),{}));sv.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});v.scene.updateMatrixWorld(true);return O};
+const feet=(v,q)=>{if(q.S&&q.S.ft){const so=v.sole||(v.sole=soleOf(v));FEET.ground(v,q.S,q,so,v._hy*(v.leg||1))}};
 // q: {x, p, ry, S, o, m, hold}
-const poseEx=(e,q)=>{const v=e.src,sv=e.pairs.map(([a])=>[a.quaternion.clone(),a.position.clone()]);apply(v,q.S||rest(),q.o||{});v.humanoid.update();for(const[a,b]of e.pairs){b.quaternion.copy(a.quaternion);b.position.copy(a.position)}e.pairs.forEach(([a],i)=>{a.quaternion.copy(sv[i][0]);a.position.copy(sv[i][1])});e.scene.position.set(...q.p);e.scene.rotation.set(0,(e.v0?Math.PI:0)+(q.ry||0)*D2,0);e.scene.scale.setScalar((q.s||1)*(e.scale||1));e.scene.updateMatrixWorld(true);morph(e,q.m||{});if(q.ik)q.ik(e,q)};
-Object.assign(window.CAST,{GU,IK,pigs,extra,poseEx,EXD});
+const poseEx=(e,q)=>{const v=e.src,sv=e.pairs.map(([a])=>[a.quaternion.clone(),a.position.clone()]);apply(v,q.S||rest(),q.o||{});v.humanoid.update();for(const[a,b]of e.pairs){b.quaternion.copy(a.quaternion);b.position.copy(a.position)}e.pairs.forEach(([a],i)=>{a.quaternion.copy(sv[i][0]);a.position.copy(sv[i][1])});e.scene.position.set(...q.p);e.scene.rotation.set(0,(e.v0?Math.PI:0)+(q.ry||0)*D2,0);e.scene.scale.setScalar((q.s||1)*(e.scale||1));e.scene.updateMatrixWorld(true);if(q.S&&q.S.ft){FEET.ground(e,q.S,q,v.sole||(v.sole=soleOf(v)),v._hy*(v.leg||1))}morph(e,q.m||{});if(q.ik)q.ik(e,q)};
+Object.assign(window.CAST,{feet,walk:FEET.walk,loopRun:FEET.loopRun,pong,GU,IK,pigs,extra,poseEx,EXD});
