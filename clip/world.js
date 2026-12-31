@@ -1,5 +1,5 @@
 // Движок: сцены three.js + фигуры-вырезки + 2D-передний план + цепочка эффектов
-import * as THREE from 'three';import{passes,paint,unmask,NT}from'./ink.js';
+import * as THREE from 'three';import{passes,paint,unmask,NT}from'./ink.js';import{SKY,skyPass,skyMat,skyU}from'./sky.js';window.skyMat=skyMat;
 window.THREE=THREE;const _q=new URLSearchParams(location.search),QS=+(_q.get('s')||1),SS=+(_q.get('ss')||1.5),MS=+(_q.get('ms')||4),W=Math.round(1920*QS),H=Math.round(1080*QS);
 const R3=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R3.setSize(W,H);R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFShadowMap;R3.toneMapping=THREE.NoToneMapping;R3.outputColorSpace=THREE.LinearSRGBColorSpace;R3.autoClear=true;document.body.append(R3.domElement);R3.domElement.id='out';
 const rt=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o});
@@ -12,14 +12,15 @@ const mat=(fs,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'vary
 const pass=(m,t)=>{quad.material=m;R3.setRenderTarget(t);R3.render(qs,qc)};
 const fgC=cvs(W,H),fgT=new THREE.CanvasTexture(fgC);fgT.colorSpace=THREE.NoColorSpace;fgT.generateMipmaps=false;fgT.minFilter=THREE.LinearFilter;
 const v2=(x=0,y=0)=>new THREE.Vector2(x,y);
-const PS=passes(mat,W,H,SS);
+const PS=passes(mat,W,H,SS);const SKP=skyPass(mat),SKT=rt(Math.round(W*2/3),Math.round(H*2/3));skyU.sk.value=SKT.texture;skyU.rs.value.set(Math.round(W*SS),Math.round(H*SS));
+function skyRender(q,t){const u=SKP.uniforms,m=SKY[q.mood||'sunset'],ty=Math.tan(cam3.fov*D2/2);for(const k of['z','m','l','h','lit','mid','sh','rim','sun'])u[k].value.set(m[k]);for(const k of['R','k','cov','st'])u[k].value=m[k];u.sd.value.set(...q.sun).normalize();u.iv.value.copy(cam3.matrixWorld);u.pj.value.set(ty*W/H,ty);u.t.value=t;u.ac.value=q.mood==='acid'?1:0;pass(SKP,SKT)}
 // сборка: гуашь фона + чёткие герои, углы, тушь, чёрные массы, воздух, передний план. Альфа — маска героев
 const mComp=mat(`uniform sampler2D c,d,f,ku,ao,ik,bb,nt;uniform float n,fr,ink,hasF,only,fogD,t,sway,dof,zf,blk,paint;uniform vec3 fog;
 float lz(vec2 p){float z=texture2D(d,p).r;return n*fr/(fr-z*(fr-n));}vec3 L(vec3 s){return pow(s,vec3(2.2));}
 vec4 S4(sampler2D s,vec2 u){vec2 e=.33/vec2(${W}.,${H}.);return(texture2D(s,u+e)+texture2D(s,u-e)+texture2D(s,u+vec2(e.x,-e.y))+texture2D(s,u+vec2(-e.x,e.y)))*.25;}
 void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 u=v;vec3 o=vec3(0.);float m=0.;if(only<.5){
  if(sway>0.)u+=vec2(ns(v*5.+t*.7)-.5,ns(v*5.+9.-t*.6)-.5)*sway;
- vec4 s=S4(c,u);m=clamp(s.a,0.,1.);float z=lz(u);vec3 g=mix(s.rgb,texture2D(ku,u).rgb,paint);
+ vec4 s=S4(c,u);m=clamp(s.a,0.,1.);float z=lz(u);vec3 g=mix(s.rgb,texture2D(ku,u).rgb,paint*.82);
  float far=step(fr*.9,z);float co=dof*smoothstep(.12,1.1,(z-zf)/max(zf,.3))*(1.-m);if(co>.001)g=mix(g,texture2D(bb,u).rgb,co);
  o=mix(g,s.rgb,m);
  vec4 w=texture2D(nt,u*vec2(2.6,1.46)),w2=texture2D(nt,u*vec2(7.1,4.)+.3);
@@ -137,7 +138,7 @@ function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor
   const c=typeof f.cam==='function'?f.cam():f.cam;f.cam=c;{const fk=1+Math.max(0,(f.fx&&f.fx.fish)||0)*.69;cam3.fov=2*Math.atan(Math.tan((c.fov||50)*D2/2)*fk)/D2}cam3.position.set(...c.p);cam3.up.set(0,1,0);cam3.lookAt(...c.l);if(c.r)cam3.rotateZ(c.r*D2);if(c.sh){seed(Math.floor(t*24)+7);cam3.rotateX(rr(-1,1)*c.sh*.01);cam3.rotateY(rr(-1,1)*c.sh*.01);cam3.rotateZ(rr(-1,1)*c.sh*.01)}cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
   const cnt={},EXV=[];EX.forEach(q=>{const n=cnt[q.x]=(cnt[q.x]||0)+1,e=CAST.extra(q.x,n);if(!(f.ch||[]).some(c=>c.n===e.sn))lightCh(e.src,{...(s.CL||{})});s.scene.add(e.scene);add.push(e.scene);EXV.push(e);const m={...(q.m||{})};m.EYE_CLOSE=Math.max(m.EYE_CLOSE||0,blink(q.x+n,t));CAST.poseEx(e,{...q,m});if(q.hold)q.hold(e,add,s)});
   if(f.post)f.post(add,s,t);
-  if(s.tick)s.tick(t,f);if(s.envb===undefined){s.envb=.01;s.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s.envb=.42/o.shadow.camera.far})}CAST.GU.envb.value=s.envb;{const VV=[...(f.ch||[]).map(q=>CH[q.n]).filter(Boolean),...EXV];s.scene.updateMatrixWorld(true);const kd=(f.ch&&f.ch[0]&&f.ch[0].L&&f.ch[0].L.kd)||(s.CL&&s.CL.kd)||[-.6,.45,.55];castPass(s,VV,kd)}R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',0);R3.render(s.scene,cam3);add.forEach(m=>m.removeFromParent());U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;inkPaint(f,t,k12);U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
+  if(s.tick)s.tick(t,f);if(s.envb===undefined){s.envb=.01;s.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s.envb=.42/o.shadow.camera.far})}CAST.GU.envb.value=s.envb;{const VV=[...(f.ch||[]).map(q=>CH[q.n]).filter(Boolean),...EXV];s.scene.updateMatrixWorld(true);const kd=(f.ch&&f.ch[0]&&f.ch[0].L&&f.ch[0].L.kd)||(s.CL&&s.CL.kd)||[-.6,.45,.55];castPass(s,VV,kd)}if(s.sky)skyRender(s.sky,t);R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',0);R3.render(s.scene,cam3);add.forEach(m=>m.removeFromParent());U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;inkPaint(f,t,k12);U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
   if(s.sun){const q=new THREE.Vector3(...s.sun).project(cam3);f._sun=q.z<1?[q.x*.5+.5,q.y*.5+.5]:null}}else U.only.value=1;
  if(f.set&&f.smear!==0){const M=cam3.matrixWorld.clone();const k=(sh.tk||sh.id),L=camL;if(L&&L.k===k&&t>L.t&&t-L.t<.06){const F=new THREE.Vector3(0,0,-1).transformDirection(M),x=F.clone().multiplyScalar(6).add(cam3.position).project(cam3);const o=new THREE.Vector3(0,0,-6).applyMatrix4(L.M).project(cam3);if(Math.abs(o.x)<3&&Math.abs(o.y)<3){const c=(q,a)=>Math.sign(q)*Math.min(a,Math.max(0,Math.abs(q)-.02));f.dir=[c(-o.x*.5,.5)*.55,c(-o.y*.5,.5)*.55]}}camL={k,t,M}}
  U.hasF.value=hasF;U.ink.value=f.ink??1;U.blk.value=f.blk??1;U.paint.value=f.paint??1;U.t.value=t;U.sway.value=f.sway||0;pass(mComp,target);return f}
@@ -152,4 +153,4 @@ window.renderAt=(t,shots)=>{const i=shots.findIndex(s=>t>=s.a-1e-6&&t<s.b-1e-6),
  const u=mFin.uniforms;u.wb.value=WB.texture;u.sg.value=SG.texture;u.c.value=src;u.bl.value=Q1.texture;u.gr.value=G1.texture;u.t.value=t;for(const q in X)if(u[q]){const x=X[q];if(q==='fcol')u[q].value.setStyle(x,THREE.LinearSRGBColorSpace);else if(q==='shc'||q==='hic')u[q].value.setRGB(...x);else if(Array.isArray(x))u[q].value.set(...x);else u[q].value=x}
  pass(mFin,null)};
 await Promise.all([...document.fonts].map(f=>f.load().catch(()=>0)));
-await import('./cast.js');await import('./props3d.js');await import('./sets.js');window.PROP=(await import('./sets2.js')).PROP;await import('./shots.js').catch(e=>console.error('shots',e.message));window.READY=1;
+await import('./cast.js');await import('./props3d.js');await import('./sets.js');await import('./city.js');window.PROP=(await import('./sets2.js')).PROP;await import('./shots.js').catch(e=>console.error('shots',e.message));window.READY=1;

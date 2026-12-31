@@ -67,12 +67,12 @@ export const passes=(mat,W,H,SS)=>{const DZ='uniform sampler2D d;uniform float n
  const aob=mat(`uniform sampler2D c;uniform vec2 d;void main(){vec2 s0=texture2D(c,v).rg;float o=s0.r,s=1.;for(int i=1;i<=3;i++)for(int k=-1;k<=1;k+=2){vec2 q=texture2D(c,v+d*float(i*k)).rg;float w=exp(-abs(q.g-s0.g)*9./(1.+s0.g*.3));o+=q.r*w;s+=w;}gl_FragColor=vec4(o/s,s0.g,0.,1.);}`,{c:null,d:new THREE.Vector2()});
  // гуашь: среднее и разброс по окну, потом из восьми окон вокруг берём самые ровные. Окна вытянуты вдоль формы
  const T='vec3 cT(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 cI(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.02);}';
- const k1=mat(`uniform sampler2D c;${T}void main(){vec4 o=vec4(0.);float s=0.;for(int i=-3;i<=3;i++){vec4 q=texture2D(c,v+vec2(float(i)/${W}.,0.));vec3 r=cT(q.rgb);float w=1.-q.a*.97;float l=dot(r,vec3(.3,.55,.15));o+=vec4(r,l*l)*w;s+=w;}gl_FragColor=o/s;}`,{c:null});
- const k2=mat(`uniform sampler2D c;void main(){vec4 o=vec4(0.);for(int i=-3;i<=3;i++)o+=texture2D(c,v+vec2(0.,float(i)/${H}.));o/=7.;float l=dot(o.rgb,vec3(.3,.55,.15));gl_FragColor=vec4(o.rgb,max(o.a-l*l,0.));}`,{c:null});
+ const k1=mat(`uniform sampler2D c;${T}void main(){vec4 o=vec4(0.);float s=0.;for(int i=-2;i<=2;i++){vec4 q=texture2D(c,v+vec2(float(i)/${W}.,0.));vec3 r=cT(q.rgb);float w=1.-q.a*.97;float l=dot(r,vec3(.3,.55,.15));o+=vec4(r,l*l)*w;s+=w;}gl_FragColor=o/s;}`,{c:null});
+ const k2=mat(`uniform sampler2D c;void main(){vec4 o=vec4(0.);for(int i=-2;i<=2;i++)o+=texture2D(c,v+vec2(0.,float(i)/${H}.));o/=5.;float l=dot(o.rgb,vec3(.3,.55,.15));gl_FragColor=vec4(o.rgb,max(o.a-l*l,0.));}`,{c:null});
  const kf=mat(`uniform sampler2D c;uniform float ks;${T}float lm(vec2 p){return dot(texture2D(c,p).rgb,vec3(.3,.55,.15));}
- void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 e=px*2.5;float tl=lm(v+vec2(-e.x,e.y)),tr=lm(v+e),bl=lm(v-e),br=lm(v+vec2(e.x,-e.y)),lf=lm(v-vec2(e.x,0.)),rt=lm(v+vec2(e.x,0.)),up=lm(v+vec2(0.,e.y)),dn=lm(v-vec2(0.,e.y));
+ void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 e=px*2.;float tl=lm(v+vec2(-e.x,e.y)),tr=lm(v+e),bl=lm(v-e),br=lm(v+vec2(e.x,-e.y)),lf=lm(v-vec2(e.x,0.)),rt=lm(v+vec2(e.x,0.)),up=lm(v+vec2(0.,e.y)),dn=lm(v-vec2(0.,e.y));
  vec2 g=vec2(tr+2.*rt+br-tl-2.*lf-bl,tl+2.*up+tr-bl-2.*dn-br);float gl=length(g);vec2 t=gl>.004?vec2(-g.y,g.x)/gl:vec2(.55,.83),n=vec2(-t.y,t.x);
- vec4 o=vec4(0.);float s=0.;for(int i=0;i<8;i++){float a=(float(i)+.5)*.7853982;vec2 q=(t*cos(a)*2.1+n*sin(a)*.95)*3.*ks*px;vec4 m=texture2D(c,v+q);float w=1./(1e-5+m.a*m.a*4e3+m.a*.02);o.rgb+=m.rgb*w;s+=w;}gl_FragColor=vec4(cI(o.rgb/s),1.);}`,{c:null,ks:1});
+ vec4 o=vec4(0.);float s=0.;for(int i=0;i<8;i++){float a=(float(i)+.5)*.7853982;vec2 q=(t*cos(a)*2.2+n*sin(a)*.8)*1.9*ks*px;vec4 m=texture2D(c,v+q);float w=1./(1e-5+m.a*m.a*4e3+m.a*.02);o.rgb+=m.rgb*w;s+=w;}gl_FragColor=vec4(cI(o.rgb/s),1.);}`,{c:null,ks:1});
  // размытый фон для крупных планов: круги от огней, герой не попадает в размытие
  const bk=mat(`uniform sampler2D c,s;uniform float r;void main(){vec4 o=vec4(0.);for(int i=0;i<26;i++){float a=float(i)*2.39996,f=sqrt((float(i)+.5)/26.);vec2 u=v+vec2(cos(a)*${(H/W).toFixed(4)},sin(a))*f*r;vec3 q=texture2D(c,u).rgb;float m=1.-texture2D(s,u).a,w=(m*m+.0005)*(1.+min(dot(q,vec3(.7)),5.));o+=vec4(q*w,w);}gl_FragColor=vec4(o.rgb/o.a,1.);}`,{c:null,s:null,r:.02});
  return{ink,ao,aob,k1,k2,kf,bk}};
