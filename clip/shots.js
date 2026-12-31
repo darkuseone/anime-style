@@ -116,7 +116,7 @@ take([['встаёт',4,['whip',.24,[1,0]]],['сидит',4],['банка',2],['
  const gp=env(b,12.6,15.1,.5),pi=env(b,15.2,16.35,.35),q=G(BD.p,BD.ry,mo('13_04',13+s*.55,{lock:1}),{jk:0,mk:{...MK0,red:b>17?.8:.3},pup:.2,iri:.1,
   m:face(b,[[0,tired],[3.6,{EYE_CLOSE:.5,BUP_L:.9,BDN_R:.5,MTH_DOWN:.8}],[12.8,SK],[15.2,{EYE_CLOSE:.4,MTH_A:.75,BUP_L:.7}],[16.3,{EYE_CLOSE:.42,MTH_A:.8,BUP_L:.8,BDN_R:.6,SMK_L:.3}],[17.5,{EYE_CLOSE:.75,MTH_A:1,BRW_SORROW:.35}]]),blink:b>12?0:1,tg:env(b,15.3,17.75,.35),tp:b>=16.02?1:0,look:b>12.6&&b<15.2?palmPt:b<17&&b>3?HD('girl',[.1,0,.6],r):undefined,lk:b<12?.25:.6,
   o:{add:{head:[lerp(0,-12,env(b,17.4,30,.5)),0,0]},fist:[.35,.14],fing:b>15.15?[null,[.5,.72,.85,.9,.33]]:undefined},
-  ik:(v,q)=>{if(gp>.01)palmIK(v,q,[-.02,-.02,.33],gp);if(pi>.01)pinch(v,q,pi,{gap:lerp(.012,-.03,sm5((b-15.6)/.4))})},hold:(v,add,sc)=>{if(b>12.3&&b<15.25)hPalm(v,add);else if(b>=15.25&&b<16.02)hPillT(v,add)}});
+  ik:(v,q)=>{const lk=sm5((b-12.2)/1.0);if(lk>.01)CAST.IK.hand(v,'left',vs([q.p,1],[rt(q,[.25,.695,.235]),1]),{w:lk,F:rt(q,[.30,-.42,.9]),N:rt(q,[.1,-.9,-.42]),pole:rt(q,[1,-.2,-.7])});if(gp>.01)palmIK(v,q,[-.02,-.02,.33],gp);if(pi>.01)pinch(v,q,pi,{gap:lerp(.012,-.03,sm5((b-15.6)/.4))})},hold:(v,add,sc)=>{if(b>12.3&&b<15.25)hPalm(v,add);else if(b>=15.25&&b<16.02)hPillT(v,add)}});
  return{set:'room',cam:()=>path(K,b),ch:[q],fx:{exp:b>10&&b<13.2?1:1.3,ca:1+cl((b-17.8)/1)*3,zoomB:.25*sm5((b-17.9)/.9)}}});
 gulp(3,'горло',['zoom',.24,[.5,.52],.7]);
 // чёрное дно горла становится зрачком: зрачок раскрывается рывками в такт
