@@ -53,8 +53,8 @@ export const passes=(mat,W,H,SS)=>{const DZ='uniform sampler2D d;uniform float n
  // тушь: излом обратной глубины. На плоскости он ноль, поэтому линии только на рёбрах и силуэтах. Рука дрожит: рисунок меняется раз в три кадра
  const ink=mat(DZ+`uniform sampler2D nt,c;uniform float bo,lw;float iz(vec2 p){return 1./lz(p);}
  void main(){vec2 px=1./vec2(${w.toFixed(1)},${h.toFixed(1)});vec4 q=texture2D(nt,v*vec2(3.2,1.8)+bo*vec2(.37,.61)),q2=texture2D(nt,v*vec2(9.,5.)+bo*vec2(.17,.43));
- vec2 u=v+(vec2(q.r,q2.r)-.5)*px*3.4;float r=lw*(.75+1.1*smoothstep(.3,.75,q2.g));vec2 e=px*r;
- float z=iz(u),a=iz(u+vec2(e.x,0.)),b=iz(u-vec2(e.x,0.)),g=iz(u+vec2(0.,e.y)),f=iz(u-vec2(0.,e.y));float k=.7071;float a2=iz(u+e*k),b2=iz(u-e*k),g2=iz(u+vec2(e.x,-e.y)*k),f2=iz(u-vec2(e.x,-e.y)*k);
+ vec2 u=v+(vec2(q.r,q2.r)-.5)*px*3.4;u=(floor(u/px)+.5)*px;float r=lw*(.75+1.1*smoothstep(.3,.75,q2.g));/* ровно по пикселям глубины: иначе пол под острым углом обрастает штрихами */vec2 e=px*floor(r+.5),ek=px*max(1.,floor(r*.7071+.5));
+ float z=iz(u),a=iz(u+vec2(e.x,0.)),b=iz(u-vec2(e.x,0.)),g=iz(u+vec2(0.,e.y)),f=iz(u-vec2(0.,e.y));float a2=iz(u+ek),b2=iz(u-ek),g2=iz(u+vec2(ek.x,-ek.y)),f2=iz(u-vec2(ek.x,-ek.y));
  float L=max(max(abs(a+b-2.*z),abs(g+f-2.*z)),max(abs(a2+b2-2.*z),abs(g2+f2-2.*z)))/max(z,1e-5);
  float m=texture2D(c,u).a;float sil=smoothstep(.02,.06,L),cr=smoothstep(.0022*r,.0060*r,L)*(1.-m);float br=smoothstep(.16,.42,q2.g*.6+q.r*.55);
  gl_FragColor=vec4(max(sil,cr*.72*br),sil,0.,1.);}`,{d:null,c:null,nt:NT,n:.1,fr:100,bo:0,lw:1.6});
@@ -75,6 +75,6 @@ export const passes=(mat,W,H,SS)=>{const DZ='uniform sampler2D d;uniform float n
  vec2 g=vec2(tr+2.*rt+br-tl-2.*lf-bl,tl+2.*up+tr-bl-2.*dn-br);float gl=length(g);vec2 t=gl>.004?vec2(-g.y,g.x)/gl:vec2(.55,.83),n=vec2(-t.y,t.x);
  vec4 o=vec4(0.);float s=0.;for(int i=0;i<8;i++){float a=(float(i)+.5)*.7853982;vec2 q=(t*cos(a)*2.2+n*sin(a)*.8)*1.9*ks*px;vec4 m=texture2D(c,v+q);float w=1./(1e-5+m.a*m.a*4e3+m.a*.02);o.rgb+=m.rgb*w;s+=w;}gl_FragColor=vec4(cI(o.rgb/s),1.);}`,{c:null,ks:1});
  // размытый фон для крупных планов: круги от огней, герой не попадает в размытие
- const bk=mat(`uniform sampler2D c,s;uniform float r;void main(){vec4 o=vec4(0.);for(int i=0;i<26;i++){float a=float(i)*2.39996,f=sqrt((float(i)+.5)/26.);vec2 u=v+vec2(cos(a)*${(H/W).toFixed(4)},sin(a))*f*r;vec3 q=texture2D(c,u).rgb;float m=1.-texture2D(s,u).a,w=(m*m+.0005)*(1.+min(dot(q,vec3(.7)),5.));o+=vec4(q*w,w);}gl_FragColor=vec4(o.rgb/o.a,1.);}`,{c:null,s:null,r:.02});
+ const bk=mat(DZ+`uniform sampler2D c,s;uniform float r,zf;void main(){vec4 o=vec4(0.);float jn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<44;i++){float a=float(i)*2.39996+jn*1.6,f=sqrt((float(i)+.3+jn*.4)/44.);vec2 u=v+vec2(cos(a)*${(H/W).toFixed(4)},sin(a))*f*r;vec4 s0=texture2D(s,u);float fa=smoothstep(1.9,3.4,lz(u)/max(zf,.3));vec3 q=mix(texture2D(c,u).rgb,min(s0.rgb,vec3(6.)),clamp(s0.a,0.,1.));float m=1.-s0.a*(1.-fa),w=(m*m+.0005)*(1.+min(dot(q,vec3(.7)),5.));o+=vec4(q*w,w);}gl_FragColor=vec4(o.rgb/o.a,1.);}`,{c:null,s:null,r:.02,d:null,n:.1,fr:100,zf:1});
  return{ink,ao,aob,k1,k2,kf,bk}};
 Object.assign(window,{NT,paint,unmask,WU});

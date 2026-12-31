@@ -29,7 +29,7 @@ float lz(vec2 p){float z=texture2D(d,p).r;return n*fr/(fr-z*(fr-n));}vec3 L(vec3
 vec4 S4(sampler2D s,vec2 u){vec2 e=.33/vec2(${W}.,${H}.);return(texture2D(s,u+e)+texture2D(s,u-e)+texture2D(s,u+vec2(e.x,-e.y))+texture2D(s,u+vec2(-e.x,e.y)))*.25;}
 void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 u=v;vec3 o=vec3(0.);float m=0.;if(only<.5){
  if(sway>0.)u+=vec2(ns(v*5.+t*.7)-.5,ns(v*5.+9.-t*.6)-.5)*sway;
- vec4 s=S4(c,u);m=clamp(s.a,0.,1.);float z=lz(u);vec3 g=mix(s.rgb,texture2D(ku,u).rgb,paint*.82);
+ vec4 s=S4(c,u);float m0=clamp(s.a,0.,1.);float z=lz(u);/* дальние люди на крупном плане уходят в размытие вместе с фоном */m=m0*(1.-min(dof*2.5,1.)*smoothstep(1.9,3.4,z/max(zf,.3)));vec3 g=mix(s.rgb,texture2D(ku,u).rgb,paint*.82*(1.-m0));
  float far=step(fr*.9,z);float co=dof*smoothstep(.12,1.1,(z-zf)/max(zf,.3))*(1.-m);if(co>.001)g=mix(g,texture2D(bb,u).rgb,co);
  o=mix(g,s.rgb,m);
  vec4 w=texture2D(nt,u*vec2(2.6,1.46)),w2=texture2D(nt,u*vec2(7.1,4.)+.3);
@@ -48,12 +48,13 @@ const mBl=mat(`uniform sampler2D c;uniform vec2 d;void main(){vec3 o=vec3(0.);fl
 const mGr=mat(`uniform sampler2D c;uniform vec2 l;uniform float len;void main(){vec2 dl=(v-l)*len/40.;vec2 p=v+dl*h21(v*431.)*-1.;vec3 o=vec3(0.);float w=1.;for(int i=0;i<40;i++){p-=dl;o+=texture2D(c,clamp(p,0.,1.)).rgb*w*step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.);w*=.955;}gl_FragColor=vec4(o/16.,1.);}`,{c:null,l:v2(.5,.5),len:.9});
 // переходы между пространствами
 const mTr=mat(`uniform sampler2D a,b;uniform float k,ty,t;uniform vec2 c;const float A=${(W/H).toFixed(4)};
-vec3 zb(sampler2D s,vec2 u,vec2 o,float z,float bl){vec3 q=vec3(0.);for(int i=0;i<14;i++){float e=z*(1.+bl*float(i)/14.);vec2 p=o+(u-o)/e;p=abs(mod(p+1.,2.)-1.);q+=texture2D(s,p).rgb;}return q/14.;}
-vec3 db(sampler2D s,vec2 u,vec2 d){vec3 q=vec3(0.);for(int i=0;i<18;i++){vec2 p=u+d*(float(i)/18.-.5);p=1.-abs(mod(p,2.)-1.);q+=texture2D(s,p).rgb;}return q/18.;}
+float jn(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
+vec3 zb(sampler2D s,vec2 u,vec2 o,float z,float bl){vec3 q=vec3(0.);float j=jn();for(int i=0;i<24;i++){float e=z*(1.+bl*(float(i)+j)/24.);vec2 p=o+(u-o)/e;p=abs(mod(p+1.,2.)-1.);q+=texture2D(s,p).rgb;}return q/24.;}
+vec3 db(sampler2D s,vec2 u,vec2 d){vec3 q=vec3(0.);float j=jn();for(int i=0;i<36;i++){vec2 p=u+d*((float(i)+j)/36.-.5);p=1.-abs(mod(p,2.)-1.);q+=texture2D(s,p).rgb;}return q/36.;}
 void main(){vec2 u=v;vec3 o;
  if(ty<.5){o=k<.5?texture2D(a,u).rgb:texture2D(b,u).rgb;}
  else if(ty<1.5){float e=k*k*(3.-2.*k);float z=exp(e*4.2);vec2 q=(u-c)*vec2(A,1.);float r=length(q)+(ns(vec2(atan(q.y,q.x)*3.,t*4.))-.5)*.02*smoothstep(0.,.3,e);float R=.012*(exp(e*5.4)-1.);vec3 A1=zb(a,u,c,z,.16+.5*k);vec3 B1=zb(b,mix(c,u,mix(.35,1.,e))*1.,vec2(.5),mix(2.2,1.,e),.25*(1.-e));float m=smoothstep(R,R*.86,r)*smoothstep(0.,.012,R);o=mix(A1,B1,m);o+=vec3(1.,.35,.75)*smoothstep(R*1.25,R,r)*smoothstep(R*.8,R,r)*1.4*(1.-e)*smoothstep(.004,.05,R);}
- else if(ty<2.5){float e=k<.5?4.*k*k*k:1.-pow(-2.*k+2.,3.)/2.;float sp=sin(3.1416*k);vec2 s=vec2(e*c.x,e*c.y);vec3 x=db(a,u+s,c*sp*.42),y=db(b,u+s-c,c*sp*.42);vec2 q=u+s;float m=abs(c.x)>abs(c.y)?(c.x>0.?step(1.,q.x):step(q.x,0.)):(c.y>0.?step(1.,q.y):step(q.y,0.));o=mix(x,y,m);}
+ else if(ty<2.5){/* хлыст: оба плана — одна панорама, смаз идёт через шов */float e=k<.5?4.*k*k*k:1.-pow(-2.*k+2.,3.)/2.;vec2 s=e*c,d=c*sin(3.1416*k)*.46;float j=jn();o=vec3(0.);for(int i=0;i<40;i++){vec2 q=u+s+d*((float(i)+j)/40.-.5);float m=abs(c.x)>abs(c.y)?(c.x>0.?step(1.,q.x):step(q.x,0.)):(c.y>0.?step(1.,q.y):step(q.y,0.));o+=m>.5?texture2D(b,1.-abs(mod(q-c,2.)-1.)).rgb:texture2D(a,1.-abs(mod(q,2.)-1.)).rgb;}o/=40.;}
  else if(ty<3.5){float e=k*k;vec3 x=zb(a,u,c,1.+e*7.,.2+k*1.1),y=zb(b,u,vec2(.5),mix(.35,1.,1.-pow(1.-k,3.)),.7*(1.-k));o=mix(x,y,smoothstep(.38,.62,k));o*=1.+.8*sin(3.1416*k);}
  else if(ty<4.5){vec2 q=(u-.5)*vec2(A,1.);float r=length(q),an=atan(q.y,q.x);float w=sin(3.1416*k);an+=w*7.*(1.-smoothstep(0.,1.1,r))+k*6.283;vec2 p=vec2(cos(an),sin(an))*r*(1.-w*.45)/vec2(A,1.)+.5;p=1.-abs(mod(p,2.)-1.);o=mix(texture2D(a,p).rgb,texture2D(b,p).rgb,smoothstep(.35,.65,k+(fb(u*4.)-.5)*.3));}
  else if(ty<5.5){float m=fb(u*vec2(5.,3.)+vec2(0.,t))*.6+(1.-u.y)*.0+abs(u.x-.5)*.25;float e=smoothstep(k*1.25-.12,k*1.25-.1,m);float ln=smoothstep(k*1.25-.02,k*1.25-.1,m)*e;vec2 w=vec2(0.,(1.-e)*0.);o=mix(texture2D(b,u).rgb,texture2D(a,u).rgb,e);o=mix(o,vec3(.012,.004,.012),ln);}
@@ -110,7 +111,7 @@ const last={},DN=(v)=>v.humanoid;
 const placeCh=(q,t,sh,warm)=>{const v=CH[q.n];if(!v)return null;const S=q.S||CAST.rest();CAST.apply(v,S,q.o||{});v.scene.position.set(...(q.p||[0,0,0]));v.scene.rotation.y=(v.v0?Math.PI:0)+(q.ry||0)*D2;v.scene.rotation.x=(q.rx||0)*D2;v.scene.rotation.z=(q.rz||0)*D2;v.scene.scale.setScalar(q.s||1);return v};
 const finCh=(q,v,s)=>{{const m={...(q.m||{})},b=q.blink===0?0:blink(q.n,s._t||0);q._lid=Math.min(m.EYE_CLOSE||0,.75);m.EYE_CLOSE=Math.max(m.EYE_CLOSE||0,b);CAST.morph(v,m)}{const[ex,ey]=q._e||q.e||[0,0];CAST.eyes(v,cl(ex,-1.05,1.05),q.roll?ey:Math.max(-.6,Math.min(ey,.25)-q._lid*.6))}CAST.kit(v,q);v.U.pup.value=.026+.066*(q.pup??.3);v.U.iri.value=q.iri||0;v.U.wet.value=q.wet||0;if(v.jcol)v.jcol.forEach(c=>c.shape.radius=c.r0+(q.jk!==0?c.j:0));if(q.n==='girl'||q.n==='ref')CAST.makeup(v,q.mk||s.mk||{});if(v.jacket)v.jacket.forEach(o=>o.visible=q.jk!==0);lightCh(v,{...(s.CL||{}),...(q.L||{})});v.meshes.forEach(o=>o.castShadow=!/Eye|Brow|Mouth/.test((Array.isArray(o.material)?o.material[0]:o.material).name)&&q.shadow!==0);v.meshes.forEach(o=>o.castShadow?o.layers.enable(2):o.layers.disable(2))};
 // поза целиком: мокап → сырой скелет → взгляд → ИК
-const poseCh=(q,t,sh)=>{const v=placeCh(q,t,sh);v.humanoid.update();v.scene.updateMatrixWorld(true);CAST.feet(v,q);q._e=q.e||[0,0];if(q.look)q._e=CAST.IK.look(v,typeof q.look==='function'?q.look(v):q.look,q.lk);if(q.ik){q.ik(v,q,(x,y,z)=>{const a=(q.ry||0)*D2,c=Math.cos(a),s=Math.sin(a);return[(q.p||[0,0,0])[0]+x*c+z*s,(q.p||[0,0,0])[1]+y,(q.p||[0,0,0])[2]-x*s+z*c]});v.scene.updateMatrixWorld(true)}return v};
+const poseCh=(q,t,sh)=>{const v=placeCh(q,t,sh);v.humanoid.update();v.scene.updateMatrixWorld(true);CAST.feet(v,q);q._e=q.e||[0,0];{const R=sh.tk?24:12,e=CAST.IK.look(v,q.look?(typeof q.look==='function'?q.look(v):q.look):null,q.lk,{key:sh.tk||sh.id,k:Math.floor(t*R+1e-6),R});if(e)q._e=e}if(q.ik){q.ik(v,q,(x,y,z)=>{const a=(q.ry||0)*D2,c=Math.cos(a),s=Math.sin(a);return[(q.p||[0,0,0])[0]+x*c+z*s,(q.p||[0,0,0])[1]+y,(q.p||[0,0,0])[2]-x*s+z*c]});v.scene.updateMatrixWorld(true)}return v};
 // моргание: раз в 2–4 секунды, три кадра
 const blink=(n,t)=>{const h=[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)&1023,p=2.3+h%7*.23,k=((t+h*.013)%p)/.21;return k<1?Math.sin(k*Math.PI):0};
 // массовка: кто мешает камере или стоит в героях — выбывает на весь план
@@ -132,7 +133,7 @@ function inkPaint(f,t,k12){const D={d:S0.depthTexture,n:cam3.near,fr:cam3.far},t
  pass(uu(PS.ink,{...D,c:S0.texture,bo:Math.floor(k12/2)%97,lw:SS*(H/1080)*(f.lw||1.12)}),INK);
  uu(PS.ao,D);PS.ao.uniforms.pj.value.set(ty*W/H,ty);pass(PS.ao,AO);PS.aob.uniforms.d.value.set(2/W,0);pass(uu(PS.aob,{c:AO.texture}),AO2);PS.aob.uniforms.d.value.set(0,2/H);pass(uu(PS.aob,{c:AO2.texture}),AO);
  pass(uu(PS.k1,{c:S0.texture}),K1);pass(uu(PS.k2,{c:K1.texture}),K2);pass(uu(PS.kf,{c:K2.texture,ks:f.ks||1}),KU);
- const c=f.cam,zf=Math.hypot(c.p[0]-c.l[0],c.p[1]-c.l[1],c.p[2]-c.l[2]),df=f.dof??cl(1.2-zf*.6);const U=mComp.uniforms;U.dof.value=df;U.zf.value=zf;if(df>.01)pass(uu(PS.bk,{c:KU.texture,s:S0.texture,r:.005+.012*df}),BB);
+ const c=f.cam,zf=Math.hypot(c.p[0]-c.l[0],c.p[1]-c.l[1],c.p[2]-c.l[2]),df=f.dof??cl(1.2-zf*.6);const U=mComp.uniforms;U.dof.value=df;U.zf.value=zf;if(df>.01)pass(uu(PS.bk,{...D,zf,c:KU.texture,s:S0.texture,r:.005+.012*df}),BB);
  U.ku.value=KU.texture;U.ao.value=AO.texture;U.ik.value=INK.texture;U.bb.value=BB.texture}
 let camL=null;const cam3=new THREE.PerspectiveCamera(50,W/H,.05,260);
 function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor(t*12+1e-6),td=k12/12;BO=k12;let f=sh.f(u,t,td)||{};if(typeof f.cam==='function'||f.smooth)f=sh.f(u,t,t)||{};f._d=t-(sh.ta??sh.a);
