@@ -1,5 +1,5 @@
 // Персонажи: VRoid-скелет, текстуры перекрашены кодом, свой аниме-шейдер, движения из мокапа CMU
-import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{VRMLoaderPlugin,VRMUtils,VRMSpringBoneCollider,VRMSpringBoneColliderShapeSphere}from'@pixiv/three-vrm';import{clone as SKC}from'three/addons/utils/SkeletonUtils.js';
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{VRMLoaderPlugin,VRMUtils,VRMSpringBoneCollider,VRMSpringBoneColliderShapeSphere}from'@pixiv/three-vrm';import{SH,OL,GU}from'./toon.js';import{clone as SKC}from'three/addons/utils/SkeletonUtils.js';
 const V3=(...a)=>new THREE.Vector3(...a),C3=c=>new THREE.Color(c);
 const ld=new GLTFLoader();ld.register(p=>new VRMLoaderPlugin(p));
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -7,54 +7,10 @@ const ramp=(st,v)=>{for(let i=1;i<st.length;i++)if(v<=st[i][0]){const k=(v-st[i-
 const lum=(a,i)=>(a[i]*.3+a[i+1]*.59+a[i+2]*.11)/255;
 const px=(im,fn,w)=>{const c=cvs(w||im.width,w?w*im.height/im.width:im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);if(fn){const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4)if(a[i+3])fn(a,i,(i/4)%c.width/c.width,Math.floor(i/4/c.width)/c.height);x.putImageData(d,0,0)}return c};
 const tx=(c,o)=>{const t=new THREE.CanvasTexture(c);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=o?.wrapS??1000;t.wrapT=o?.wrapT??1000;t.anisotropy=8;return t};
-// ---------- шейдер: жёсткая граница света, чёрные массы, два контровых ----------
-const SH=(m,U,kind,hv)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(hv)s.uniforms.hv={value:V3(...hv)};s.fragmentShader=s.fragmentShader.replace('#include <shadowmap_pars_fragment>',`#include <shadowmap_pars_fragment>
-#include <shadowmask_pars_fragment>
-uniform vec3 kd,key,shd,deep,rc1,rc2,rd1,rd2,tint;uniform float th,sk,rw,hat,face0,pup,iri;
-#define HV ${hv?1:0}
-#if HV
-uniform vec3 hv;
-#endif
-#define KIND ${kind}
-`).replace('#include <opaque_fragment>',`vec3 aN=normalize(vNormal);aN*=gl_FrontFacing?1.:-1.;vec3 aV=normalize(vViewPosition);vec3 T=diffuseColor.rgb;
-#if HV
- {float hc=cos(hv.x),hs=sin(hv.x);vec3 k=vec3(.57735);T=T*hc+cross(k,T)*hs+k*dot(k,T)*(1.-hc);float hl=dot(T,vec3(.3,.55,.15));T=max(mix(vec3(hl),T,hv.y),0.)*hv.z;if(hv.z>1.)T=min(T,vec3(.86));}
-#endif
-#if KIND==5
- {vec2 Vm=vMapUv*vec2(1.,.5);vec2 pc=vec2(vMapUv.x<.5?.2568:.7412,.2595);vec2 pd=(Vm-pc)/vec2(.92,1.12);float pr=length(pd);
- float ir=smoothstep(pup+.004,pup-.006,pr);T=mix(T,T*1.35+vec3(.05,.07,.03),smoothstep(.034,.05,pr)*0.+smoothstep(pup+.03,pup+.004,pr)*.35);
- T=mix(T,mix(vec3(.38,.5,.34),T,smoothstep(.028,.05,pr)),1.-ir);
- T=mix(T,vec3(.012,.008,.02),ir);T+=vec3(1.,.25,.7)*iri*smoothstep(.016,.0,abs(pr-pup-.004));
- vec2 h1=Vm-pc-vec2(-.035,-.052);T=mix(T,vec3(1.),smoothstep(.019,.013,length(h1/vec2(1.,1.25))));vec2 h2=Vm-pc-vec2(.032,.05);T=mix(T,vec3(.9,.95,1.),.8*smoothstep(.011,.006,length(h2)));}
-#endif
-#if KIND==4
- vec3 o=T*T*mix(shd,vec3(.6),.35)*vec3(.62,.42,.5);
-#elif KIND==3||KIND==5
- float L=smoothstep(-.35,-.2,dot(vec3(0.,0.,1.),kd)*.6+.3);vec3 o=mix(T*shd,T*min(key,vec3(.86)),.7*L+.15);
-#else
- float nl=dot(aN,kd);float e=.01+fwidth(nl)*.8;float t0=th;
- #if KIND==1
- t0+=face0;
- #endif
- float sm=mix(1.,smoothstep(.3,.7,getShadowMask()),sk);float L=smoothstep(t0-e,t0+e,nl)*sm;
- float D=smoothstep(t0-.42+e*2.,t0-.42-e*2.,nl);vec3 s1=T*shd;
- #if KIND!=1
- s1=mix(s1,T*deep,D);
- #endif
- if(hat>0.){float ln=smoothstep(.36,.5,abs(fract((gl_FragCoord.x+gl_FragCoord.y*.8)/7.)-.5));float z=smoothstep(t0-.3,t0-.05,nl)*(1.-L);s1*=1.-ln*z*hat;}
- vec3 o=mix(s1,T*key,L);
- float f=1.-max(dot(aN,aV),0.);float w=fwidth(f)+.02;
- float r1=smoothstep(rw-w,rw+w,f)*smoothstep(.1,.3,dot(aN,rd1)),r2=smoothstep(rw+.06-w,rw+.06+w,f)*smoothstep(.1,.3,dot(aN,rd2));
- o=mix(o,rc1*(KIND==2?.2+.5*sqrt(T):.35+.65*sqrt(T)),r1)+rc2*r2*(.25+T*.75);
-#endif
- outgoingLight=o*tint;
- #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'an'+kind+(hv?'h':'')};
-const OL=(m,U,c,k=1)=>{const u={oc:{value:C3(c)},ow:U.ow,ok:{value:k},tint:U.tint};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float ow,ok;').replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.xyz+=normalize(transformedNormal)*ow*ok*clamp(-mvPosition.z,.25,7.);gl_Position=projectionMatrix*mvPosition;vec4 pz=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.007,1.);gl_Position.z=pz.z/pz.w*gl_Position.w;');
- s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 oc,tint;').replace('#include <opaque_fragment>','outgoingLight=oc*tint;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'ol'};
-const mkU=()=>({kd:{value:V3(-.5,.5,.7)},key:{value:C3('#fff')},shd:{value:C3('#8a6a9a')},deep:{value:C3('#2a1a3a')},rc1:{value:C3('#000')},rc2:{value:C3('#000')},rd1:{value:V3(1,.2,0)},rd2:{value:V3(-1,.2,0)},tint:{value:C3('#fff')},th:{value:.12},sk:{value:1},rw:{value:.62},hat:{value:0},face0:{value:-.12},ow:{value:.0011},pup:{value:.04},iri:{value:0}});
-const kindOf=n=>/FaceMouth/.test(n)?4:/Eye(White|Iris|Highlight|Extra)/.test(n)?3:/Face|_SKIN/.test(n)&&/Face/.test(n)?1:/HAIR/.test(n)?2:0;
+const mkU=()=>({kd:{value:V3(-.5,.5,.7)},key:{value:C3('#fff')},shd:{value:C3('#8a6a9a')},deep:{value:C3('#2a1a3a')},rc1:{value:C3('#000')},rc2:{value:C3('#000')},rd1:{value:V3(1,.2,0)},rd2:{value:V3(-1,.2,0)},tint:{value:C3('#fff')},th:{value:.12},sk:{value:1},rw:{value:.62},hat:{value:0},face0:{value:-.12},ow:{value:.0011},pup:{value:.04},iri:{value:0},wet:{value:0},gls:{value:0},hcv:{value:V3(0,0,-99)},hax:{value:V3(1,0,0)},hay:{value:V3(0,1,0)},haz:{value:V3(0,0,1)},jA:{value:new THREE.Vector4(0,0,0,0)},jL:{value:new THREE.Vector4(0,0,0,0)},fcp:{value:new THREE.Vector4(.05,-.02,0,0)}});
+const kindOf=n=>/FaceMouth/.test(n)?4:/Eye(White|Iris|Highlight|Extra)/.test(n)?3:/Face|_SKIN/.test(n)&&/Face/.test(n)?1:/HAIR/.test(n)?2:/Tops|Bottoms|Skirt|Onepiece/.test(n)?6:0;
 function convert(v,tex){const U=mkU(),done=new Map();v.U=U;v.meshes=[];v.scene.traverse(o=>{if(!o.isMesh)return;const A=Array.isArray(o.material)?o.material:[o.material];const nw=A.map(m=>{if(done.has(m))return done.get(m);const n=m.name,k=v._iris&&/EyeIris/.test(n)&&!m.isOutline?5:kindOf(n);let q;
-  if(m.isOutline){q=new THREE.MeshLambertMaterial({map:tex(n)||m.map,alphaTest:.5,side:THREE.BackSide});OL(q,U,k==2?'#2c1a10':/SKIN/.test(n)?'#3a1218':'#050308');if(k>=3||/Eyel|Brow/.test(n))q.visible=false}
+  if(m.isOutline){q=new THREE.MeshLambertMaterial({map:tex(n)||m.map,alphaTest:.5,side:THREE.BackSide});OL(q,U,k==2?'#2c1a10':/SKIN/.test(n)?'#3a1218':'#050308',1,k==2);if(k>=3||/Eyel|Brow/.test(n))q.visible=false}
   else{q=new THREE.MeshLambertMaterial({map:tex(n)||m.map,transparent:m.transparent,alphaTest:m.transparent?0:(m.alphaTest||.5),side:/Tops|Bottoms|HAIR/.test(n)?2:m.side,depthWrite:m.depthWrite,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});SH(q,U,k)}
   q.name=n;q.isOutline=m.isOutline;done.set(m,q);return q});o.material=Array.isArray(o.material)?nw:nw[0];o.frustumCulled=false;o.castShadow=!/Eye|Brow|Mouth/.test(A[0].name);o.receiveShadow=true;v.meshes.push(o)})}
 const mesh=(v,re)=>v.meshes.filter(o=>re.test((Array.isArray(o.material)?o.material[0]:o.material).name));
@@ -99,14 +55,14 @@ function sides(v){const seen=new Map(),gs=new Set();v.scene.traverse(o=>{const D
  G._n.forEach(n=>{D[n]=c++;o.morphTargetInfluences.push(0)})})}
 // рот: точка губ, язык с таблеткой, пузырь жвачки
 function mouthKit(v){let sx=0,sy=0,sz=9,w=0;const F=mesh(v,/FaceMouth/)[0]||v.meshes[0];const D=F.morphTargetDictionary,k=Object.keys(D).find(k=>/Fcl_MTH_A$/.test(k)),m=F.geometry.morphAttributes.position[D[k]],P=F.geometry.attributes.position;const f=v.v0?-1:1;let zf=-9;for(let i=0;i<m.count;i++){const d=Math.abs(m.getY(i));if(d>.004){sy+=P.getY(i)*d;w+=d;zf=Math.max(zf,P.getZ(i)*f)}}
- const hd=v.humanoid.getRawBoneNode('head');v.scene.updateMatrixWorld(true);const hs=hd.scale.x,q=v.hrest;v.mouth=[0,sy/w-q[1],zf-q[2]*f];
+ const hd=v.humanoid.getRawBoneNode('head');v.scene.updateMatrixWorld(true);const hs=hd.scale.x,q=v.hrest;v.mouth=[0,sy/w-q[1],zf-q[2]*f];{const e=(v.eyeY||q[1]+.0506)-q[1],m=v.mouth[1];v.U.fcp.value.set(e,m,e+(m-e)*.612,0)}
  const U=v.U,mk=(G,c)=>{const H=new THREE.Group(),a=new THREE.Mesh(G,new THREE.MeshLambertMaterial({color:c})),b=new THREE.Mesh(G,new THREE.MeshLambertMaterial({side:THREE.BackSide}));SH(a.material,U,0);OL(b.material,U,'#4a0c1c',.7);a.frustumCulled=b.frustumCulled=false;H.add(a,b);return H};
  const G=new THREE.SphereGeometry(1,24,16),p=G.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);y-=Math.exp(-x*x*9)*.35*(y>0?1:0);z=z*.5+.5;p.setXYZ(i,x*.0125*(1-.25*z*z),y*.0042-z*z*.012,z*.036)}G.computeVertexNormals();
  const T=new THREE.Group();T.add(mk(G,'#d8506c'));T.position.set(0,v.mouth[1]-.004,(v.mouth[2]-.014)*f);if(f<0)T.rotation.y=Math.PI;hd.add(T);T.visible=false;v.tongue=T;
  const B=mk(new THREE.SphereGeometry(1,28,20),'#c8447e');B.position.set(0,v.mouth[1],v.mouth[2]*f);hd.add(B);B.visible=false;v.gum=B}
 const kit=(v,q)=>{if(!v.tongue)return;const a=q.tg||0;v.tongue.visible=a>.02;v.tongue.scale.set(1,1,Math.max(.05,a));if(a>.02&&q.tp&&!v.tpill){v.tpill=PROP.pill(.85);v.tpill.position.set(0,-.0035,.0265);v.tpill.rotation.x=-1.1;v.tongue.add(v.tpill)}if(v.tpill)v.tpill.visible=!!q.tp;
  const r=q.gum||0;v.gum.visible=r>.02;const R=.036*r;v.gum.scale.set(R,R,R*.94);v.gum.position.z=(v.mouth[2]+R*.86)*(v.v0?-1:1)};
-const load=async(n,prep)=>{const G=await ld.loadAsync('models/'+n+'.vrm'),v=G.userData.vrm;v.v0=v.meta?.metaVersion==='0';VRMUtils.rotateVRM0(v);const I=imgs(v),T=prep(I,v);const cache={};convert(v,nm=>{const k=nm.replace(/ \(Outline\)/,'');if(cache[k]!==undefined)return cache[k];const c=T(k);return cache[k]=c?(c.isTexture?c:tx(c,I[k])):null});v.tex=cache;{const J=G.parser.json.meshes;v.scene.traverse(o=>{const I=o.morphTargetInfluences;if(!I)return;const m=J.find(m=>m.primitives[0].targets?.length===I.length&&m.primitives[0].extras?.targetNames);if(m){o.morphTargetDictionary={};m.primitives[0].extras.targetNames.forEach((n,i)=>o.morphTargetDictionary[n]=i)}})}sides(v);v.scene.updateMatrixWorld(true);{const h=v.humanoid.getRawBoneNode('head'),q=new THREE.Vector3();let o=h;while(o&&o!==v.scene){q.add(o.position);o=o.parent}v.hrest=q.toArray()}return v};
+const load=async(n,prep)=>{const G=await ld.loadAsync('models/'+n+'.vrm'),v=G.userData.vrm;v.v0=v.meta?.metaVersion==='0';VRMUtils.rotateVRM0(v);const I=imgs(v),T=prep(I,v);const cache={};convert(v,nm=>{const k=nm.replace(/ \(Outline\)/,'');if(cache[k]!==undefined)return cache[k];const c=T(k);return cache[k]=c?(c.isTexture?c:tx(c,I[k])):null});v.tex=cache;{const J=G.parser.json.meshes;v.scene.traverse(o=>{const I=o.morphTargetInfluences;if(!I)return;const m=J.find(m=>m.primitives[0].targets?.length===I.length&&m.primitives[0].extras?.targetNames);if(m){o.morphTargetDictionary={};m.primitives[0].extras.targetNames.forEach((n,i)=>o.morphTargetDictionary[n]=i)}})}sides(v);v.scene.updateMatrixWorld(true);{const h=v.humanoid.getRawBoneNode('head'),q=new THREE.Vector3();let o=h;while(o&&o!==v.scene){q.add(o.position);o=o.parent}v.hrest=q.toArray();const P=b=>{const r=v.humanoid.getRawBoneNode(b),q=V3();let o=r;while(o&&o!==v.scene){q.add(o.position);o=o.parent}return q},A=P('leftUpperArm'),E=P('leftLowerArm'),W=P('leftHand'),H=P('leftUpperLeg'),K=P('leftLowerLeg'),F=P('leftFoot');v.U.jA.value.set(Math.abs(A.x),A.y,Math.abs(E.x),Math.abs(W.x));v.U.jL.value.set(H.y,K.y,F.y,Math.abs(H.x))}return v};
 const adult=(v,hs,leg)=>{v.humanoid.getRawBoneNode('head').scale.setScalar(hs);v.leg=leg;for(const s of['left','right'])v.humanoid.getRawBoneNode(s+'UpperLeg').scale.y=leg};
 // ===== героиня =====
 const BL=['#6b5236','#b79a68','#ecdcae','#dcc592','#8d6f45','#fffbe6'];
@@ -168,7 +124,7 @@ async function guy(o){const v=await load(o.m||'AvatarSample_C',(I,v)=>{const F=f
  reface(v,o.eyeS||.78,.95,.005);adult(v,.86,1.05);
  if(o.buzz)mesh(v,/HAIR/).forEach(q=>q.visible=false);
  const hd=v.humanoid.getRawBoneNode('head');const add=(G,c,p,r,s)=>{const m=new THREE.Mesh(G,new THREE.MeshLambertMaterial({color:c,side:2}));SH(m.material,v.U,0);const ot=new THREE.MeshLambertMaterial({side:THREE.BackSide});OL(ot,v.U,'#050308');const q=new THREE.Mesh(G,ot);const H=new THREE.Group();H.add(m,q);H.position.set(...p);if(r)H.rotation.set(...r);if(s)H.scale.set(...s);m.castShadow=true;m.frustumCulled=q.frustumCulled=false;hd.add(H)};const f=v.v0?-1:1;
- if(o.cap){add(new THREE.SphereGeometry(.108,28,14,0,6.284,0,1.62),o.cap,[0,.098,-f*.012],[f*.1,0,0],[.98,.92,1.1]);add(new THREE.CylinderGeometry(.088,.1,.01,24,1,false,-1.3,2.6),o.cap,[0,.098,f*.07],[f*.3,f<0?Math.PI:0,0],[1,1,1.05])}
+ if(o.cap){add(new THREE.SphereGeometry(.113,28,14,0,6.284,0,1.66),o.cap,[0,.098,-f*.010],[f*.1,0,0],[1,.95,1.1]);add(new THREE.CylinderGeometry(.088,.1,.01,24,1,false,-1.3,2.6),o.cap,[0,.098,f*.07],[f*.3,f<0?Math.PI:0,0],[1,1,1.05])}
  mouthKit(v);return v}
 const rgbS=a=>`rgb(${a.map(Math.round)})`;
 const CH={};window.CH=CH;window.CAST={kit,sample,mo,yawOf,blend,mir,rest,quat,apply,morph,eyes,makeup,dur,BN,MJ,mesh};
@@ -196,10 +152,10 @@ const EXD={g1:['red',[0,.08,.55],[0,.5,2.2]],g2:['red',[2.2,.55,1.25],[0,.8,3.4]
 const exs={};const extra=(ty,i)=>{const k=ty+'#'+i;if(exs[k])return exs[k];const[sn,hv,hh]=EXD[ty],S=CH[sn],sc=SKC(S.scene),e={sn,src:S,scene:sc,v0:S.v0,U:S.U,meshes:[],pairs:[]};const names={};for(const b of[...BN,'head','leftHand','rightHand','upperChest','jaw','leftEye','rightEye']){const r=S.humanoid.getRawBoneNode(b);if(r)names[b]=r.name}
  const A=[],B=[];S.scene.traverse(o=>A.push(o));sc.traverse(o=>B.push(o));const by={};B.forEach(o=>by[o.name]=by[o.name]||o);const hum=new Set();S.humanoid.humanBones&&Object.values(S.humanoid.humanBones).forEach(b=>b&&b.node&&hum.add(b.node));A.forEach((o,j)=>{if(hum.has(o))e.pairs.push([o,B[j]])});
  e.humanoid={getRawBoneNode:b=>by[names[b]||S.humanoid.getRawBoneNode(b)?.name]};const cache=new Map();const ba=/^b/.test(ty);
- sc.traverse(o=>{if(!o.isMesh)return;const mm=Array.isArray(o.material)?o.material:[o.material],nn=mm.map(m=>{const h=/Tops|Bottoms|Shoes|Skirt|Onepiece/.test(m.name)?hv:/HAIR/.test(m.name)?hh:0;if(!h||m.isOutline||m.side===THREE.BackSide)return m;if(!cache.has(m)){const q=new THREE.MeshLambertMaterial({map:m.map,alphaTest:m.alphaTest,side:m.side,transparent:m.transparent});q.name=m.name;SH(q,S.U,kindOf(m.name),h);cache.set(m,q)}return cache.get(m)});o.material=Array.isArray(o.material)?nn:nn[0];o.frustumCulled=false;e.meshes.push(o)});
+ sc.traverse(o=>{if(!o.isMesh)return;const mm=Array.isArray(o.material)?o.material:[o.material],nn=mm.map(m=>{const h=/Tops|Bottoms|Shoes|Skirt|Onepiece/.test(m.name)?hv:/HAIR/.test(m.name)?hh:0;if(!h||m.isOutline||m.side===THREE.BackSide)return m;if(!cache.has(m)){const q=new THREE.MeshLambertMaterial({map:m.map,alphaTest:m.alphaTest,side:m.side,transparent:m.transparent});q.name=m.name;SH(q,S.U,kindOf(m.name),h);cache.set(m,q)}return cache.get(m)});o.material=Array.isArray(o.material)?nn:nn[0];o.frustumCulled=false;if(o.castShadow)o.layers.enable(2);else o.layers.disable(2);e.meshes.push(o)});
  if(ba){const f=S.v0?-1:1,ad=(b,G,c,p,r=[0,0,0],s=[1,1,1])=>{const m=new THREE.Mesh(G,new THREE.MeshLambertMaterial({color:c,side:2}));SH(m.material,S.U,0);const ot=new THREE.MeshLambertMaterial({side:THREE.BackSide});OL(ot,S.U,'#050308');const q=new THREE.Mesh(G,ot),H=new THREE.Group();H.add(m,q);H.position.set(...p);H.rotation.set(...r);H.scale.set(...s);m.castShadow=true;e.humanoid.getRawBoneNode(b).add(H)};
   const c=ty=='b1'?'#d8d0c0':'#a83040';ad('head',new THREE.SphereGeometry(.125,24,16,0,6.284,0,2.0),c,[0,.085,-.016*f],[-.45*f,0,0],[1,1.06,1.02]);ad('head',new THREE.ConeGeometry(.03,.07,8),c,[0,-.03,.062*f],[.3,0,0]);ad('hips',new THREE.CylinderGeometry(.15,.27,.62,20,1,true),ty=='b1'?'#4a3a5a':'#5a4030',[0,-.22,0]);ad('upperChest',new THREE.SphereGeometry(.17,20,14),ty=='b1'?'#5a6a8a':'#7a4a3a',[0,-.04,0],[0,0,0],[1.15,1.35,.95]);e.scale=.93}
  return exs[k]=e};
 // q: {x, p, ry, S, o, m, hold}
 const poseEx=(e,q)=>{const v=e.src,sv=e.pairs.map(([a])=>[a.quaternion.clone(),a.position.clone()]);apply(v,q.S||rest(),q.o||{});v.humanoid.update();for(const[a,b]of e.pairs){b.quaternion.copy(a.quaternion);b.position.copy(a.position)}e.pairs.forEach(([a],i)=>{a.quaternion.copy(sv[i][0]);a.position.copy(sv[i][1])});e.scene.position.set(...q.p);e.scene.rotation.set(0,(e.v0?Math.PI:0)+(q.ry||0)*D2,0);e.scene.scale.setScalar((q.s||1)*(e.scale||1));e.scene.updateMatrixWorld(true);morph(e,q.m||{});if(q.ik)q.ik(e,q)};
-Object.assign(window.CAST,{IK,pigs,extra,poseEx,EXD});
+Object.assign(window.CAST,{GU,IK,pigs,extra,poseEx,EXD});
