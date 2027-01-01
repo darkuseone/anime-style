@@ -33,9 +33,9 @@ void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 u=v;vec3 o=vec3(0.);float m=0.;if(
  // край краски не совпадает с линией: кисть водит, оттиски плашек сбиты
  vec2 rg=(vec2(w3.g,w2.g)-.5)*px;vec4 s=S4(c,u+rg*1.6);float m0=clamp(s.a,0.,1.);float z=lz(u);/* дальние люди на крупном плане уходят в размытие вместе с фоном */m=m0*(1.-min(dof*2.5,1.)*smoothstep(1.9,3.4,z/max(zf,.3)));
  float far=step(fr*.9,z);float co=dof*smoothstep(.12,1.1,(z-zf)/max(zf,.3))*(1.-m);vec2 ms=px*vec2(1.5,.8)*prt*(1.+5.5*co+.8*smoothstep(6.,26.,z)),ug=u+rg*9.*paint*(1.-m0);
- vec3 kg=vec3(texture2D(ku,ug+ms).r,texture2D(ku,ug).g,texture2D(ku,ug-ms).b);vec3 g=mix(s.rgb,kg,paint*mix(.90,mix(.64,.22,smoothstep(1.8,3.6,z)),m0));
+ vec3 kg=vec3(texture2D(ku,ug+ms).r,texture2D(ku,ug).g,texture2D(ku,ug-ms).b);/* ресницы, брови, губы: тёмное и тонкое кисть не замазывает */float ls=dot(s.rgb,vec3(.3,.55,.15)),lk=dot(kg,vec3(.3,.55,.15)),kd=m0*smoothstep(.03,.22,(lk-ls)/(lk+.03));vec3 g=mix(s.rgb*mix(1.,.80,kd),kg,paint*mix(.90,mix(.64,.22,smoothstep(1.8,3.6,z)),m0)*(1.-.92*kd));
  if(co>.001)g=mix(g,vec3(texture2D(bb,ug+ms).r,texture2D(bb,ug).g,texture2D(bb,ug-ms).b),co);
- o=g;
+ o=g*mix(1.,.66,far);
  // мазок: плотная и жидкая краска рядом
  {// гуашь: тон ложится плоскостями, граница рваная от кисти; сухой мазок виден, у каждого свой оттенок
   float lg=log2(dot(o,vec3(.3,.55,.15))+.004)*1.55,bn=(w.g-.5)*1.15+(w2.g-.5)*.55+(w3.g-.5)*.35,kq=lg+bn,fq=fract(kq),q0=floor(kq)+smoothstep(.34,.66,fq);o*=mix(1.,exp2((q0-lg-bn*.45)/1.55),paint*mix(.62,.26,m)*(1.-.75*far));
