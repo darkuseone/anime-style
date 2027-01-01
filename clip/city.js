@@ -50,18 +50,7 @@ let BT;export const balconies=(G,list,cols,rows,w,h)=>{BT=BT||ct(BA());const P=[
  const cw=w/cols,ch=h/rows,D=.92;for(const q of list){const x0=-w/2+(q.i+.03)*cw,x1=-w/2+(q.i+.97)*cw,y0=h-(q.j+1)*ch+.04,ym=y0+ch*.40,y1=y0+ch*.88,z=D;const f=uv(q.c*256+2,2,252,188),d=uv(5*256+20,40,60,30);const wall=(ya,yb,u)=>{quad([[x0,ya,z],[x1,ya,z],[x1,yb,z],[x0,yb,z]],[0,0,1],u);const m=u[0]+(u[2]-u[0])*.45;quad([[x0,ya,0],[x0,ya,z],[x0,yb,z],[x0,yb,0]],[-1,0,0],[u[0],u[1],m,u[3]]);quad([[x1,ya,z],[x1,ya,0],[x1,yb,0],[x1,yb,z]],[1,0,0],[u[0],u[1],m,u[3]])};wall(y0,ym,f);
   quad([[x0,y0,0],[x1,y0,0],[x1,y0,z],[x0,y0,z]],[0,-1,0],d);if(q.g){wall(ym,y1,uv(q.w*256+2,194,252,226));quad([[x0-.03,y1,z+.05],[x1+.03,y1,z+.05],[x1+.03,y1+.05,0],[x0-.03,y1+.05,0]],[0,.9,.4],d)}else{quad([[x0,ym,z],[x1,ym,z],[x1,ym,z-.08],[x0,ym,z-.08]],[0,1,0],d);if(q.wash)quad([[x0,ym-.12,z+.06],[x1,ym-.12,z+.06],[x1,ym+.62,z+.06],[x0,ym+.62,z+.06]],[0,0,1],uv((q.wash-1)*256+1,449,254,150))}}
  const B=new TH.BufferGeometry();B.setAttribute('position',new TH.Float32BufferAttribute(P,3));B.setAttribute('normal',new TH.Float32BufferAttribute(N,3));B.setAttribute('uv',new TH.Float32BufferAttribute(U,2));B.setIndex(I);const m=new TH.Mesh(B,M({map:BT,alphaTest:.5,side:2}));m.castShadow=m.receiveShadow=true;G.add(m);return m};
-// «девятка»: профиль с фасками, стёкла, арки, фары
-export const lada=(c,plate)=>{const G=new TH.Group(),E=(pts,w,b,mt,y=0)=>{const s=new TH.Shape();pts.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));s.closePath();const q=new TH.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2});q.translate(0,y,-(w-2*b)/2);q.rotateY(-Math.PI/2);const m=new TH.Mesh(q,mt);m.castShadow=m.receiveShadow=true;G.add(m);return m};
- const cm=M({color:c}),bk=M({color:'#15101c'}),arc=(x)=>[...Array(7)].map((_,i)=>{const a=Math.PI*(1-i/6);return[x+Math.cos(a)*.36,.30+Math.sin(a)*.34]});
- // x профиля — вперёд
- E([[-1.93,.34],...arc(-1.22),...arc(1.24),[1.95,.34],[1.98,.60],[1.90,.76],[.92,.88],[-1.62,.90],[-1.94,.86],[-1.97,.6]],1.62,.045,cm);
- E([[-1.58,.88],[.90,.88],[.28,1.30],[-.98,1.33],[-1.42,1.18]],1.40,.05,bk);E([[-1.02,1.315],[.26,1.29],[.20,1.35],[-.94,1.375]],1.38,.03,cm);
- const st=(a,b,r=.035)=>{for(const z of[-.695,.695]){const q=new TH.TubeGeometry(new TH.LineCurve3(new TH.Vector3(z*1.02,a[1],a[0]),new TH.Vector3(z*.985,b[1],b[0])),1,r,6);const m=new TH.Mesh(q,cm);G.add(m)}};st([.92,.88],[.26,1.32]);st([-.36,.90],[-.36,1.34]);st([-1.34,.90],[-1.0,1.33],.05);
- for(const a of[-.74,.74])for(const b of[-1.22,1.24]){const w=cyl(G,.30,.30,.2,a,.30,b,'#141018',22);w.rotation.z=1.57;const h=cyl(G,.17,.17,.215,a,.30,b,'#b8b4c0',14);h.rotation.z=1.57;for(let i=0;i<5;i++){const q=box(G,.225,.03,.14,a,.30+Math.sin(i*1.257)*.09,b+Math.cos(i*1.257)*.09,'#3a3444');q.rotation.x=-i*1.257}}
- for(const z of[1.99,-1.98])box(G,1.66,.15,.12,0,.44,z,'#1c1622');box(G,1.0,.12,.03,0,.66,1.975,'#120c16');for(const d of[-.60,.60]){const l=new TH.Mesh(new TH.BoxGeometry(.30,.13,.04),emi('#ffefc0',2.4));l.position.set(d,.67,1.97);G.add(l);box(G,.10,.12,.05,d*1.3,.66,1.94,emi('#ff8a20',.8));box(G,.34,.15,.03,d,.72,-1.975,emi('#ff2030',.9))}
- pl(G,.5,.12,0,.45,2.055,M({map:sign(plate,400,96,'#f4f4f4','#101018')}));const b2=pl(G,.5,.12,0,.60,-1.99,M({map:sign(plate,400,96,'#f4f4f4','#101018')}));b2.rotation.y=Math.PI;for(const z of[-.81,.81]){box(G,.012,.03,3.2,z*1.012,.60,0,'#15101c');box(G,.02,.035,.16,z*1.015,.80,-.2,'#15101c');box(G,.10,.09,.07,z*1.08,.95,.72,'#15101c')}
- stripe;return G};
-Object.assign(window,{balconies,lada});
+Object.assign(window,{balconies});
 // дальний город по кругу. Текстура — слои: R свет на стене, G горящее окно, B дым и дымка. Цвет даёт шейдер по времени суток
 const farT=(k,H0)=>tx(4096,512,(w,h)=>{g.clearRect(0,0,w,h);seed(60+k);const V=(r,gg=0,b=0)=>`rgb(${r*255|0},${gg*255|0},${b*255|0})`;const base=h-30;
  // холмы с деревьями на заднем плане

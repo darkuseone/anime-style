@@ -23,13 +23,13 @@ const tube=(P,r,n=7)=>{const Vv=[],N=[],I=[],m=P.length;for(let i=0;i<m;i++){con
 const DG=(()=>{const P=[];for(let i=0;i<=12;i++){const t=i/12;P.push([Math.sin(Math.PI*t)*(1-t*.62)*1.0+1e-4,(t-.35)*3])}return lathe(P,10)})();
 let DM,pool=[];
 // брызги. src(k) — откуда летят в момент k; list: {t0,o:смещение,v:скорость,r}. floor — где капля разбивается
-export const splash=(add,sc,s,o)=>{const g=9.8;if(!DM){DM=new THREE.InstancedMesh(DG,WM,420);DM.frustumCulled=false}pool.forEach(m=>m.geometry.dispose());pool=[];const D=[];
+export const splash=(add,sc,s,o)=>{const g=9.8;if(!DM){DM=new THREE.InstancedMesh(DG,WM,900);DM.frustumCulled=false}pool.forEach(m=>m.geometry.dispose());pool=[];const D=[];
  for(const q of o.drops){const k=s-q.t0;if(k<0||k>(q.life||1.2))continue;const p=V(q.p[0]+q.v[0]*k,q.p[1]+q.v[1]*k-g/2*k*k,q.p[2]+q.v[2]*k),w=V(q.v[0],q.v[1]-g*k,q.v[2]);if(p.y<(o.floor??-9))continue;D.push([p,w,q.r])}
  // язык воды: частицы, пущенные друг за другом, нить между ними рвётся на капли
  for(const q of o.tongues||[]){const P=[],R=[];const n=12;for(let i=0;i<n;i++){const t0=q.t0+i/n*q.du,k=s-t0;if(k<0)continue;const e=1-i/n*.55,wb=Math.sin(i*1.7+q.t0*40+s*18)*.0035;P.push(V(q.p[0]+q.v[0]*e*k+wb,q.p[1]+q.v[1]*e*k-g/2*k*k+wb,q.p[2]+q.v[2]*e*k-wb));R.push(q.r*Math.sin(Math.PI*Math.min(1,(i+.6)/n))*(1.1-i/n*.3)*Math.max(0,1-k/(q.life||.55))*(1+.35*Math.sin(i*2.3+q.t0*9)))}
   if(P.length>2&&Math.max(...R)>.0006){const m=new THREE.Mesh(tube(P,R),WM);m.frustumCulled=false;sc.scene.add(m);add.push(m);pool.push(m)}}
  for(const q of o.strands||[]){const m=new THREE.Mesh(tube(q.P.map(a=>V(...a)),q.R),WM);m.frustumCulled=false;sc.scene.add(m);add.push(m);pool.push(m)}
- const M=new THREE.Matrix4,Q=new THREE.Quaternion,U=V(0,-1,0);for(let i=0;i<420;i++){const d=D[i];if(!d){M.makeScale(0,0,0);M.setPosition(0,-9,0)}else{const sp=d[1].length(),e=1+Math.min(1.6,sp*.28);Q.setFromUnitVectors(U,d[1].clone().normalize());M.compose(d[0],Q,V(d[2]/Math.sqrt(e),d[2]*e*.62,d[2]/Math.sqrt(e)))}DM.setMatrixAt(i,M)}DM.instanceMatrix.needsUpdate=true;sc.scene.add(DM);add.push(DM)};
+ const M=new THREE.Matrix4,Q=new THREE.Quaternion,U=V(0,-1,0);for(let i=0;i<900;i++){const d=D[i];if(!d){M.makeScale(0,0,0);M.setPosition(0,-9,0)}else{const sp=d[1].length(),e=1+Math.min(1.6,sp*.28);Q.setFromUnitVectors(U,d[1].clone().normalize());M.compose(d[0],Q,V(d[2]/Math.sqrt(e),d[2]*e*.62,d[2]/Math.sqrt(e)))}DM.setMatrixAt(i,M)}DM.instanceMatrix.needsUpdate=true;sc.scene.add(DM);add.push(DM)};
 // струя из крана: дрожит, книзу тоньше
 export const stream=(a,b,r,s)=>{const P=[],R=[];for(let i=0;i<=14;i++){const t=i/14;P.push([a[0]+(b[0]-a[0])*t+Math.sin(t*9-s*31)*.0016*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t+Math.cos(t*8-s*27)*.0016*t]);R.push(r*(1.1-.35*t+.16*Math.sin(t*13-s*38)))}return{P,R}};
 Object.assign(window,{P3D:{toon,lipstick,LIPL,headAxes,splash,stream}});

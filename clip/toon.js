@@ -1,10 +1,10 @@
 // Шейдер персонажей: тушь и плоская краска. Складки, фактура кожи, пряди, блики, тень от чёлки — считаются здесь
-import * as THREE from 'three';import{NT}from'./ink.js';
+import * as THREE from 'three';import{NT,WU,GOBO}from'./ink.js';
 const V3=(...a)=>new THREE.Vector3(...a);
 // общее на кадр: карта теней героев (отдельный источник, наведённый на тех, кто в кадре)
-export const GU={nt:{value:NT},cst:{value:null},csm:{value:new THREE.Matrix4},cspx:{value:1/2048},cson:{value:0},envb:{value:.01},bo:{value:0}};
+export const GU={nt:{value:NT},cst:{value:null},csm:{value:new THREE.Matrix4},cspx:{value:1/2048},cson:{value:0},envb:{value:.01},bo:{value:0},gb:{value:0},gt:WU.gt,gx:WU.gx,gy:WU.gy,cw:{value:new THREE.Matrix4()}};
 const PARS=`
-varying vec3 vRP;uniform sampler2D nt,cst;uniform mat4 csm;uniform float cspx,cson,envb,bo;
+varying vec3 vRP;uniform sampler2D nt,cst;uniform mat4 cw;${GOBO}uniform mat4 csm;uniform float cspx,cson,envb,bo;
 uniform vec3 kd,key,shd,deep,rc1,rc2,rd1,rd2,tint,hcv,hax,hay,haz;uniform vec4 jA,jL,fcp;uniform float th,sk,rw,hat,face0,pup,iri,wet,gls;
 float pcfE(sampler2DShadow m,vec2 sz,vec3 c){if(c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.)return 1.;float s=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(m,vec3(c.xy+vec2(i,j)*1.5/sz,c.z));return smoothstep(.25,.75,s/9.);}
 // тень от обстановки: свои же руки и волосы сюда не попадают, для них отдельная чёткая карта
@@ -17,6 +17,7 @@ float envS(){float s=1.;
  if(receiveShadow){vec4 c=vSpotLightCoord[0];if(c.w>.6)s*=pcfE(spotShadowMap[0],spotLightShadows[0].shadowMapSize,vec3(c.xy/c.w,c.z/c.w-.26/(c.w*c.w)));}
 #endif
 #endif
+ if(gb>.01)s*=gobo((cw*vec4(-vViewPosition,1.)).xyz);
  return s;}
 float chS(vec3 P,vec3 n,float b){if(cson<.5)return 1.;vec3 q=(csm*vec4(P+n*.0035,1.)).xyz;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.)return 1.;q.z-=b;vec2 t=q.xy/cspx-.5,f=fract(t);t=floor(t)+.5;float s=0.;
  for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){float w=(i<0?1.-f.x:i>1?f.x:1.)*(j<0?1.-f.y:j>1?f.y:1.);s+=w*step(q.z,texture2D(cst,(t+vec2(i,j))*cspx).r);}return smoothstep(.28,.72,s/9.);}
@@ -62,7 +63,7 @@ const LIGHT=k=>`vec3 aN=normalize(vNormal);aN*=gl_FrontFacing?1.:-1.;vec3 aV=nor
  o*=mix(.62,1.,smoothstep(.012,-.004,lq.y-fcp.x));
  #endif
 #else
- vec4 nA=texture2D(nt,vRP.xy*2.1+vRP.z*vec2(1.3,.7)),nB=texture2D(nt,vRP.xy*vec2(7.,5.)+vRP.z*vec2(3.1,2.3));
+ vec4 nA=texture2D(nt,vRP.xy*2.1+vRP.z*vec2(1.3,.7)),nB=texture2D(nt,vRP.xy*vec2(7.,5.)+vRP.z*vec2(3.1,2.3)),nC=texture2D(nt,vRP.xy*vec2(4.6,3.3)+vRP.z*vec2(2.1,1.7)+bo*vec2(.37,.61));
  float mg=length(fwidth(P.xy));float near=smoothstep(.0045,.0012,mg);
  float skin=${k===1?'1.':k===0?'smoothstep(.05,.10,T.r-T.b)*smoothstep(.16,.26,T.b)*(1.-gls)':'0.'};vec3 N=aN;float A=0.,cr=0.,t0=th,cs,hatch=0.;
  #if KIND==0||KIND==6
@@ -80,7 +81,7 @@ const LIGHT=k=>`vec3 aN=normalize(vNormal);aN*=gl_FrontFacing?1.:-1.;vec3 aV=nor
   float jr=max(max(g2(abs(vRP.x)-jA.z,.035),g2(abs(vRP.x)-jA.w-.075,.03)*1.2),max(g2(vRP.y-jL.y,.04),g2(length(vec2(abs(vRP.x)-jA.x,vRP.y-jA.y-.02)),.05)*.8));T=mix(T,T*vec3(1.02,.74,.68),clamp(jr*(.35+.9*nB.g),0.,.7));
   #endif
  }
- float nl=dot(N,kd)+(nB.g-.5)*(skin>.5?${k===1?'.012':'.008'}:.17)*near+(nA.g-.5)*(skin>.5?.015:.05);float e=.006+fwidth(nl)*.7;
+ float nl=dot(N,kd)+(nB.g-.5)*(skin>.5?${k===1?'.030':'.045'}:.20)*near+(nA.g-.5)*(skin>.5?.03:.08)+(nC.g-.5)*(skin>.5?${k===1?'.030':'.05'}:.16);float e=.006+fwidth(nl)*.7;
  cs=chS(P,aN,${k===1?'.0085':k===2?'.022':'.006'});float sm=mix(1.,envS(),sk);
  #if KIND==1
  cs=mix(1.,cs,smoothstep(.02,.06,abs(lq.y-fcp.x-.02)+step(fcp.x+.0,lq.y)));
@@ -110,6 +111,8 @@ const LIGHT=k=>`vec3 aN=normalize(vNormal);aN*=gl_FrontFacing?1.:-1.;vec3 aV=nor
  D=smoothstep(-.52+ed,-.52-ed,nd)*.8;
  #endif
  D=max(D*(skin>.5?.55:1.),(1.-cs)*(skin>.5?.0:.35));s1=mix(s1,skin>.5?T*mix(shd,deep,.55):T*deep,D);
+ // в тени форма лепится мазками: сверху холодный свет неба, снизу тёплый от земли, бока уходят
+ {float up=aN.y*.5+.5+(nC.g-.5)*.30;s1*=mix(vec3(1.16,.96,.88),vec3(.90,.97,1.14),smoothstep(.18,.82,up));float sd=dot(N,aV)+(nC.g-.5)*.16;s1*=1.-(skin>.5?.17:.24)*smoothstep(.66,.42,sd);}
  // штрих на переходе от света к тени
  {float x=(vRP.x*.8+vRP.y+vRP.z*.6)*(skin>.5?210.:150.)+nA.r*3.,fw=fwidth(x),hs=abs(fract(x)-.5)*2.;float zone=(1.-smoothstep(t0,t0+(skin>.5?.17:.24),nl))*smoothstep(t0-e,t0+e,nl)*smoothstep(.35,.62,nB.r*.5+nA.g*.6);hatch=smoothstep(1.-zone*.62,1.-zone*.62+.12+fw,hs)*smoothstep(.42,.2,fw)*L*step(.05,zone);
   float z2=smoothstep(t0-.5,t0-.12,nl)*(1.-L)*(skin>.5?0.:1.);float h2=smoothstep(.52,.62+fw,hs)*smoothstep(.42,.2,fw)*(1.-z2)*(1.-L)*step(skin,.5)*smoothstep(.45,.6,nA.r);s1=mix(s1,s1*.55,h2*(KIND==2?0.:.6));}
@@ -119,7 +122,9 @@ const LIGHT=k=>`vec3 aN=normalize(vNormal);aN*=gl_FrontFacing?1.:-1.;vec3 aV=nor
  #endif
  vec3 o=mix(s1,cap(T*key,skin>.5?.50:KIND==2?.58:.70),L*(1.-hatch*.8));
  if(skin>.5){// тёплая кромка тени: свет проходит сквозь кожу
-  float tb=smoothstep(t0-.115,t0-.02,nl)*(1.-smoothstep(t0-.0,t0+.035,nl))*sm*cs;o=mix(o,T*vec3(1.02,.36,.27)*mix(key,shd,.45),tb*.62);
+  float tb=smoothstep(t0-.115,t0-.02,nl)*(1.-smoothstep(t0-.0,t0+.035,nl))*sm*cs;o=mix(o,T*vec3(1.05,.34,.24)*mix(key,shd,.40),tb*.78);
+  // ухо, пальцы, край щеки против света наливаются красным
+  {float ft_=1.-max(dot(aN,aV),0.);o+=T*vec3(1.05,.26,.14)*key*smoothstep(.35,.85,ft_)*smoothstep(.25,-.55,kd.z)*sm*.60;}
   vec3 H=normalize(kd+aV+vec3(0.,.12,0.));float gp=dot(aN,H)+(nB.g-.5)*.05;float gs=smoothstep(.978-.03*wet,.986-.03*wet,gp)*L;o+=key*vec3(1.,.93,.88)*gs*(.10+.5*wet)*(.6+.8*nB.a);
   #if KIND==1
   if(isF){vec2 l=lq.xy-vec2(kl.x*.004,fcp.y-.0052);float w=fwidth(l.y)+.0002;float g=smoothstep(w,-w,length(l*vec2(.42,1.)+vec2(0.,abs(l.x)*.12))-.0011)*smoothstep(.28,.5,texture2D(nt,lq.xy*31.).g);vec2 k2=lq.xy-vec2(kl.x*.0025,fcp.z+.0035);g=max(g,smoothstep(w,-w,length(k2*vec2(1.25,.72))-.0011)*.8);vec2 k3=lq.xy-vec2(.004+kl.x*.004,fcp.y+.0052);g=max(g,smoothstep(w,-w,length(k3*vec2(.6,1.4))-.0008)*.7);o=mix(o,vec3(1.06,1.02,1.)*key,g*.85*step(.03,lq.z)*mix(.35,1.,L));}
@@ -155,7 +160,7 @@ uniform vec3 hv;
 #define KIND ${kind}
 ${PARS}`).replace('#include <opaque_fragment>',LIGHT(kind))};m.customProgramCacheKey=()=>'toon'+kind+(hv?'h':'')};
 // контур: толще в тени и на сгибах, тоньше на свету, цвет — от того, что обводит
-export const OL=(m,U,c,k=1,hr)=>{const u={nt:GU.nt,oc:{value:new THREE.Color(c)},ow:U.ow,ok:{value:k},tint:U.tint,kd:U.kd};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float ow,ok;uniform vec3 kd;').replace('#include <project_vertex>',`#include <project_vertex>
- {vec3 on=normalize(transformedNormal);float lw=mix(1.75,.55,smoothstep(-.55,.55,dot(on,kd)))*(.72+.42*sin(position.x*83.+position.y*61.+position.z*47.)+.3*sin(position.y*23.+position.x*17.));
- mvPosition.xyz+=on*ow*ok*max(lw,.28)*clamp(-mvPosition.z,.22,7.);gl_Position=projectionMatrix*mvPosition;vec4 pz=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.007,1.);gl_Position.z=pz.z/pz.w*gl_Position.w;}`);
+export const OL=(m,U,c,k=1,hr)=>{const u={nt:GU.nt,bo:GU.bo,oc:{value:new THREE.Color(c)},ow:U.ow,ok:{value:k},tint:U.tint,kd:U.kd};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float ow,ok,bo;uniform vec3 kd;').replace('#include <project_vertex>',`#include <project_vertex>
+ {vec3 on=normalize(transformedNormal);float lw=mix(2.55,1.10,smoothstep(-.55,.55,dot(on,kd)))*(.84+.40*sin(position.x*83.+position.y*61.+position.z*47.+bo*2.4)+.30*sin(position.y*23.+position.x*17.-bo*1.7)+.18*sin(position.y*150.+position.z*90.+bo*4.3));
+ mvPosition.xyz+=on*ow*ok*max(lw,.50)*clamp(-mvPosition.z,.22,7.)*mix(1.,.58,smoothstep(2.2,7.,-mvPosition.z));gl_Position=projectionMatrix*mvPosition;vec4 pz=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.007,1.);gl_Position.z=pz.z/pz.w*gl_Position.w;}`);
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 oc,tint;uniform sampler2D nt;')  .replace('#include <opaque_fragment>',(hr?'{float w_=textureLod(nt,vec2(vMapUv.x*.35,.21),3.).r*2.,lk=abs(fract(vMapUv.x*13.+w_)-.5)*2.,l2=abs(fract(vMapUv.x*37.+w_*2.)-.5)*2.,ln_=textureLod(nt,vec2(floor(vMapUv.x*13.+w_)*.137,.63),4.).g;if(vMapUv.y>1.-(.01+.24*lk*(.55+.9*ln_)+.045*l2*lk))discard;}\n':'')+'outgoingLight=(oc+diffuseColor.rgb*diffuseColor.rgb*.07)*tint;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'ol2'+(hr?'h':'')};
