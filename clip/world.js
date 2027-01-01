@@ -32,17 +32,19 @@ void main(){vec2 px=1./vec2(${W}.,${H}.);vec2 u=v;vec3 o=vec3(0.);float m=0.;if(
  vec4 w=texture2D(nt,u*vec2(2.6,1.46)),w2=texture2D(nt,u*vec2(7.1,4.)+.3),w3=texture2D(nt,u*vec2(5.3,3.)+floor(bo*.5)*vec2(.29,.47));
  // край краски не совпадает с линией: кисть водит, оттиски плашек сбиты
  vec2 rg=(vec2(w3.g,w2.g)-.5)*px;vec4 s=S4(c,u+rg*1.6);float m0=clamp(s.a,0.,1.);float z=lz(u);/* дальние люди на крупном плане уходят в размытие вместе с фоном */m=m0*(1.-min(dof*2.5,1.)*smoothstep(1.9,3.4,z/max(zf,.3)));
- float far=step(fr*.9,z);float co=dof*smoothstep(.12,1.1,(z-zf)/max(zf,.3))*(1.-m);vec2 ms=px*vec2(1.5,.8)*prt*(1.+4.2*co+.8*smoothstep(6.,26.,z)),ug=u+rg*9.*paint*(1.-m0);
+ float far=step(fr*.9,z);float co=dof*smoothstep(.12,1.1,(z-zf)/max(zf,.3))*(1.-m);vec2 ms=px*vec2(1.5,.8)*prt*(1.+5.5*co+.8*smoothstep(6.,26.,z)),ug=u+rg*9.*paint*(1.-m0);
  vec3 kg=vec3(texture2D(ku,ug+ms).r,texture2D(ku,ug).g,texture2D(ku,ug-ms).b);vec3 g=mix(s.rgb,kg,paint*mix(.90,mix(.64,.22,smoothstep(1.8,3.6,z)),m0));
  if(co>.001)g=mix(g,vec3(texture2D(bb,ug+ms).r,texture2D(bb,ug).g,texture2D(bb,ug-ms).b),co);
  o=g;
  // мазок: плотная и жидкая краска рядом
- o*=1.+((w.g-.5)*.26+(w3.g-.5)*.16)*mix(1.,.45,m)*paint*(1.-.6*far);
+ {// гуашь: тон ложится плоскостями, граница рваная от кисти; сухой мазок виден, у каждого свой оттенок
+  float lg=log2(dot(o,vec3(.3,.55,.15))+.004)*1.55,bn=(w.g-.5)*1.15+(w2.g-.5)*.55+(w3.g-.5)*.35,kq=lg+bn,fq=fract(kq),q0=floor(kq)+smoothstep(.34,.66,fq);o*=mix(1.,exp2((q0-lg-bn*.45)/1.55),paint*mix(.62,.26,m)*(1.-.75*far));
+  float dr=smoothstep(.58,.74,w2.g*.55+w3.g*.45);o*=1.+((w.g-.5)*.42+(w3.g-.5)*.26)*mix(1.,.30,m)*paint*(1.-.5*far);o*=mix(vec3(1.),mix(vec3(1.13,.97,.84),vec3(.84,.99,1.17),smoothstep(.35,.65,w2.g)),(.75*paint*mix(1.,.30,m)));o*=1.+dr*.20*paint*mix(1.,.25,m);}
  float A=texture2D(ao,u).r;A=smoothstep(.0,1.,A+(w.g-.5)*mix(.07,.16,m));o*=mix(mix(vec3(.17,.10,.22),vec3(.42,.28,.40),m),vec3(1.),mix(1.,A,1.-far));
- vec4 ie=S4(ik,u);float ik1=ink*(1.-co),e=ie.r*ik1,e2=ie.b*ik1*(1.-far);vec3 ic=o*o*.08+o*vec3(.07,.035,.07);
+ vec4 ie=S4(ik,u);float ik1=ink*(1.-co*.55),e=ie.r*ik1,e2=ie.b*ik1*(1.-far);vec3 ic=o*o*.08+o*vec3(.07,.035,.07);
  // сбитые плашки: рядом с тушью выглядывают голубая и розовая кромки
  {vec2 ls=px*vec2(2.6,1.5)*prt;float ec=texture2D(ik,u+ls).g*ik1*(1.-e),em=texture2D(ik,u-ls).g*ik1*(1.-e);o=mix(o,o*vec3(.30,.95,1.10)+vec3(0.,.018,.026),ec*.55*min(prt,1.));o=mix(o,o*vec3(1.15,.34,.72)+vec3(.022,0.,.010),em*.45*min(prt,1.));}
- o=mix(o,ic,max(e*mix(.97,.93,m),e2*.62));
+ o=mix(o,ic,max(e*mix(.98,.96,m),e2*.80));
  float fg=clamp(1.-exp(-max(z-2.,0.)*fogD),0.,1.)*(1.-far);
  // чёрные массы: самые тёмные места схлопываются в тушь, край сухой кисти
  float l=dot(o,vec3(.3,.55,.15)),bt=blk*(.028+mix(.004,.013,m)*(w2.g-.5)*2.);float bm=(1.-smoothstep(bt*mix(.12,.55,m),bt*mix(1.15,1.,m),l))*(1.-far);o=mix(o,o*.16+fog*.006,bm*.88);
@@ -89,15 +91,15 @@ void main(){vec2 u=v;if(glitch>0.){float b=floor(u.y*36.);float g=h21(vec2(b,flo
  vec3 B=texture2D(bl,p).rgb,G=texture2D(gr,p).rgb;o+=B*bloom+G*rays;{vec3 Wb=texture2D(wb,p).rgb;o+=Wb*vec3(1.,.42,.30)*hal+texture2D(sg,p).rgb*star;}
  float l=dot(o,vec3(.3,.55,.15));
  if(acid>0.){float f=fb(p*2.6+vec2(t*.22,-t*.17));vec3 ho=hue(o,(f-.5)*7.*acid+sin(t*1.3)*acid*.8);vec3 bw=.5+.5*cos(6.2832*(l*1.6+f*1.4+t*.18)+vec3(0.,2.1,4.2));o=mix(o,ho,min(acid*1.1,.85));o=mix(o,o*.55+bw*bw*l*1.25,acid*.5);}
- o*=exp;l=dot(o,vec3(.3,.55,.15));o=mix(vec3(l),o,sat);o+=shc*(1.-smoothstep(0.,.4,l))*.07;o*=mix(vec3(1.),hic,smoothstep(.2,.9,l));
- {float pk=max(o.r,max(o.g,o.b));o=mix(o,vec3(pk),smoothstep(.8,2.6,pk)*.55);}o=o*(1.+o*.18)/(1.+o*.72)*1.32;o=pow(max(o,0.),vec3(1./2.2));o=mix(vec3(.5),o,con);{vec3 q=clamp(o,0.,1.);o=mix(o,q*q*(3.-2.*q),.34);float lg=dot(q,vec3(.3,.55,.15));o+=(vec3(-.012,.000,.030)*(1.-smoothstep(.0,.38,lg))+vec3(.030,.012,-.022)*smoothstep(.45,.95,lg));}/* плёнка: мягкая S-кривая, тени в синеву, света в тепло */
+ o*=exp*1.14;l=dot(o,vec3(.3,.55,.15));o=mix(vec3(l),o,sat);o+=shc*(1.-smoothstep(0.,.4,l))*.07;o*=mix(vec3(1.),hic,smoothstep(.2,.9,l));
+ {float pk=max(o.r,max(o.g,o.b));o=mix(o,vec3(pk),smoothstep(.8,2.6,pk)*.55);}o=o*(1.+o*.18)/(1.+o*.72)*1.32;o=pow(max(o,0.),vec3(1./2.2));o=mix(vec3(.5),o,con);{vec3 q=clamp(o,0.,1.);o=mix(o,q*q*(3.-2.*q),.30);float lg=dot(q,vec3(.3,.55,.15));o+=(vec3(-.012,.000,.030)*(1.-smoothstep(.0,.38,lg))+vec3(.030,.012,-.022)*smoothstep(.45,.95,lg));}/* плёнка: мягкая S-кривая, тени в синеву, света в тепло */
  if(kal>0.&&KE<1.){float e=abs(KE);o+=vec3(1.,.8,.95)*.42*KG*smoothstep(.012,.002,abs(KE+.010));o*=1.-.92*smoothstep(.0055,.0025,e);o*=1.-.18*step(0.,KE);}
  if(desat>0.){float g=dot(o,vec3(.3,.55,.15));o=mix(o,vec3(g),desat);}
  o=mix(o,1.-o,inv);if(dots>0.){vec2 P=v*vec2(1920.,1080.);float ll=dot(o,vec3(.3,.55,.15)),pt=smoothstep(.36,.62,texture2D(nt,v*vec2(.9,.5)+floor(t*2.)*.13).r),dm=dots*mix(1.,.62,mk)*(.30+.95*pt);
   // растр в тенях: точка растёт к темноте, цветная, а не серая
-  vec2 g1=mat2(.7071,-.7071,.7071,.7071)*P/9.6;float d1=length(fract(g1)-.5),am=smoothstep(.015,.10,ll)*(1.-smoothstep(.24,.46,ll)),r1=.47*(1.-smoothstep(.05,.46,ll));o*=mix(vec3(1.),vec3(.50,.40,.66),dm*1.6*am*smoothstep(r1+.09,r1-.07,d1));
+  vec2 g1=mat2(.7071,-.7071,.7071,.7071)*P/12.5;float d1=length(fract(g1)-.5),am=smoothstep(.015,.10,ll)*(1.-smoothstep(.24,.46,ll)),r1=.47*(1.-smoothstep(.05,.46,ll));o*=mix(vec3(1.),vec3(.50,.40,.66),dm*1.6*am*smoothstep(r1+.09,r1-.07,d1));
   // плашки CMY: у каждой краски свой угол
-  vec3 k3=1.-clamp(o,0.,1.);vec2 gc=mat2(.966,-.259,.259,.966)*P/6.4,gm=mat2(.259,-.966,.966,.259)*P/6.4;float pc=smoothstep(.52*sqrt(k3.r)+.10,.52*sqrt(k3.r)-.10,length(fract(gc)-.5)),pm=smoothstep(.52*sqrt(k3.g)+.10,.52*sqrt(k3.g)-.10,length(fract(gm)-.5));float mt=smoothstep(.10,.30,ll)*(1.-smoothstep(.80,.96,ll))*dm*.26;o*=1.+mt*(vec3(.5-pc,.25,.15)+vec3(.15,.5-pm,.10));
+  vec3 k3=1.-clamp(o,0.,1.);vec2 gc=mat2(.966,-.259,.259,.966)*P/8.4,gm=mat2(.259,-.966,.966,.259)*P/8.4;float pc=smoothstep(.52*sqrt(k3.r)+.10,.52*sqrt(k3.r)-.10,length(fract(gc)-.5)),pm=smoothstep(.52*sqrt(k3.g)+.10,.52*sqrt(k3.g)-.10,length(fract(gm)-.5));float mt=smoothstep(.10,.30,ll)*(1.-smoothstep(.80,.96,ll))*dm*.26;o*=1.+mt*(vec3(.5-pc,.25,.15)+vec3(.15,.5-pm,.10));
   // светлые точки на ярком
   float hm=smoothstep(.56,.70,ll)*(1.-smoothstep(.86,.98,ll));o+=dm*.34*hm*smoothstep(.27,.14,d1)*vec3(1.,.95,.84);
   // штрих пером по теням, дышит вместе с линиями
@@ -105,7 +107,7 @@ void main(){vec2 u=v;if(glitch>0.){float b=floor(u.y*36.);float g=h21(vec2(b,flo
  }float vg=dot((v-.5)*vec2(1.25,1.1),(v-.5)*vec2(1.25,1.1));o*=1.-vig*smoothstep(.1,.72,vg);
  float n=h21(floor(v*vec2(${W}.,${H}.)/1.15)+fract(floor(t*24.)*.713)*91.)-.5;o+=n*grain*(1.1-l*.6);o=mix(o,fcol,flash);if(letter>0.)o*=step(letter,v.y)*step(v.y,1.-letter);
  gl_FragColor=vec4(clamp(o,0.,1.),1.);}`,{c:null,nt:NT,bl:null,gr:null,wb:null,sg:null,star:.8,hal:.35,t:0,fish:0,ca:1,acid:0,zoomB:0,bloom:.9,rays:.5,grain:.075,vig:.7,flash:0,inv:0,exp:1.1,sat:1.18,con:1.08,glitch:0,rot:0,shk:0,kal:0,desat:0,letter:0,dots:.3,fcol:new THREE.Color(1,1,1),shc:new THREE.Color(.1,.1,.6),hic:new THREE.Color(1.05,1,.93),dirB:v2(),cen:v2(.5,.5)});
-const FX0={star:.8,hal:.35,fish:0,ca:1,acid:0,zoomB:0,bloom:.85,rays:.5,grain:.034,vig:.52,flash:0,inv:0,exp:1.1,sat:1.08,con:1.06,glitch:0,rot:0,kal:0,desat:0,letter:0,dots:.34,fcol:'#ffffff',shc:[.1,.08,.5],hic:[1.05,1,.93],dirB:[0,0],cen:[.5,.5],sun:[.5,.8],rlen:.9};
+const FX0={star:.8,hal:.35,fish:0,ca:1,acid:0,zoomB:0,bloom:.85,rays:.5,grain:.034,vig:.52,flash:0,inv:0,exp:1.1,sat:1.20,con:1.06,glitch:0,rot:0,kal:0,desat:0,letter:0,dots:.46,fcol:'#ffffff',shc:[.1,.08,.5],hic:[1.05,1,.93],dirB:[0,0],cen:[.5,.5],sun:[.5,.8],rlen:.9};
 // ---------- помощники для декораций ----------
 const ct=(c,rx=1,ry=1)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;if(rx!=1||ry!=1){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry)}return t};
 const M=(o)=>{if(o.map&&o.map.getContext)o.map=ct(o.map);if(o.emissiveMap&&o.emissiveMap.getContext)o.emissiveMap=ct(o.emissiveMap);const p={k:o._k??1,loc:o._loc,ch:o._ch,g:o._g,ss:o._ss,r:o._r};for(const q of['_k','_loc','_ch','_g','_ss','_r'])delete o[q];return paint(new THREE.MeshLambertMaterial(o),p)};
@@ -149,10 +151,10 @@ function castPass(s,vs,kd){const G=CAST.GU,vm=cam3.matrixWorldInverse,p=new THRE
 // проходы туши и гуаши по отрисованной сцене
 const uu=(m,o)=>{for(const k in o)m.uniforms[k].value=o[k];return m};
 function inkPaint(f,t,k12){const D={d:S0.depthTexture,n:cam3.near,fr:cam3.far},ty=Math.tan(cam3.fov*D2/2);
- pass(uu(PS.ink,{...D,c:S0.texture,bo:k12%97,lw:SS*(H/1080)*(f.lw||1.12)}),INK);
+ pass(uu(PS.ink,{...D,c:S0.texture,bo:k12%97,lw:SS*(H/1080)*(f.lw||1.95)}),INK);
  uu(PS.ao,D);PS.ao.uniforms.pj.value.set(ty*W/H,ty);pass(PS.ao,AO);PS.aob.uniforms.d.value.set(2/W,0);pass(uu(PS.aob,{c:AO.texture}),AO2);PS.aob.uniforms.d.value.set(0,2/H);pass(uu(PS.aob,{c:AO2.texture}),AO);
- pass(uu(PS.k1,{c:S0.texture}),K1);pass(uu(PS.k2,{c:K1.texture,s0:S0.texture}),K2);pass(uu(PS.kf,{...D,c:K2.texture,s0:S0.texture,ks:f.ks||1}),KU);
- const c=f.cam,zf=Math.hypot(c.p[0]-c.l[0],c.p[1]-c.l[1],c.p[2]-c.l[2]),df=f.dof??cl(1.2-zf*.6);const U=mComp.uniforms;U.dof.value=df;U.zf.value=zf;if(df>.01)pass(uu(PS.bk,{...D,zf,c:KU.texture,s:S0.texture,r:.005+.012*df}),BB);
+ pass(uu(PS.k1,{c:S0.texture}),K1);pass(uu(PS.k2,{c:K1.texture,s0:S0.texture}),K2);pass(uu(PS.kf,{...D,c:K2.texture,s0:S0.texture,ks:f.ks||1.45}),KU);
+ const c=f.cam,zf=Math.hypot(c.p[0]-c.l[0],c.p[1]-c.l[1],c.p[2]-c.l[2]),df=f.dof??cl(1.2-zf*.6);const U=mComp.uniforms;U.dof.value=df;U.zf.value=zf;if(df>.01)pass(uu(PS.bk,{...D,zf,c:KU.texture,s:S0.texture,r:.0035+.0075*df}),BB);
  U.ku.value=KU.texture;U.ao.value=AO.texture;U.ik.value=INK.texture;U.bb.value=BB.texture}
 // объёмный свет от того источника, что бросает тени
 const volPass=(s,t)=>{const U=mComp.uniforms;U.vc.value.setRGB(0,0,0);U.vl.value=VA.texture;const o=s.vol;if(!o||!o.k)return;if(s._kl===undefined){s._kl=null;s.scene.traverse(q=>{if(q.isLight&&q.castShadow&&!s._kl)s._kl=q})}const L=s._kl;if(!L||!L.shadow.map||!L.shadow.map.depthTexture||L.intensity<=0)return;const ty=1/cam3.projectionMatrix.elements[5],p=PS.vol;L.target.updateMatrixWorld();uu(p,{d:S0.depthTexture,n:cam3.near,fr:cam3.far,sm:L.shadow.map.depthTexture,mxz:o.z||8,t,ov:o.ov??0,den:o.d||.10});p.uniforms.lm.value.copy(L.shadow.matrix);p.uniforms.cw.value.copy(cam3.matrixWorld);p.uniforms.pj.value.set(ty*W/H,ty);p.uniforms.ld.value.setFromMatrixPosition(L.matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(L.target.matrixWorld)).normalize();if(L.isSpotLight)p.uniforms.ld.value.setFromMatrixPosition(L.matrixWorld).sub(cam3.position).normalize();pass(p,VA);for(let i=0;i<2;i++){uu(mBl,{c:VA.texture});mBl.uniforms.d.value.set(.55/(W>>2),0);pass(mBl,VB);uu(mBl,{c:VB.texture});mBl.uniforms.d.value.set(0,.55/(H>>2));pass(mBl,VA)}U.vc.value.set(o.c||L.color).multiplyScalar(o.k)};
@@ -173,7 +175,7 @@ function renderShot(sh,t,target){const u=cl((t-sh.a)/(sh.b-sh.a)),k12=Math.floor
   {const HR=[],FT=[],pv=v=>{for(const b of['left','right'])for(const k of['Foot','Toes']){const n=v.humanoid.getRawBoneNode(b+k);if(n&&FT.length<24){n.updateWorldMatrix(true,false);FT.push(n.getWorldPosition(new THREE.Vector3))}}const h=v.humanoid.getRawBoneNode('hips');if(h)HR.push(h.getWorldPosition(new THREE.Vector3))};(f.ch||[]).forEach(q=>CH[q.n]&&pv(CH[q.n]));EXV.forEach(pv);f._ft=FT;f._hr=HR;WU.ft.value.forEach((q,i)=>FT[i]?q.set(FT[i].x,FT[i].y,FT[i].z,.62):q.set(0,-99,0,0));const gb=s.gobo||0,G=CAST.GU;WU.gb.value=G.gb.value=gb;WU.gt.value=t;if(gb){const d=new THREE.Vector3(...s.sun).normalize(),x=new THREE.Vector3(0,1,0).cross(d).normalize();WU.gx.value.copy(x);WU.gy.value.copy(d).cross(x)}G.cw.value.copy(cam3.matrixWorld)}if(s.tick)s.tick(t,f);if(s.envb===undefined){s.envb=.01;s.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s.envb=.42/o.shadow.camera.far})}CAST.GU.envb.value=s.envb;{const VV=[...(f.ch||[]).map(q=>CH[q.n]).filter(Boolean),...EXV];s.scene.updateMatrixWorld(true);const kd=(f.ch&&f.ch[0]&&f.ch[0].L&&f.ch[0].L.kd)||(s.CL&&s.CL.kd)||[-.6,.45,.55];castPass(s,VV,kd)}if(s.sky)skyRender(s.sky,t);if(s.mir)mirrorPass(s,t);R3.setRenderTarget(S0);R3.setClearColor(s.clear||'#000',0);R3.render(s.scene,cam3);if(s._au!==undefined){R3.shadowMap.autoUpdate=s._au;s._au=undefined}add.forEach(m=>m.removeFromParent());U.c.value=S0.texture;U.d.value=S0.depthTexture;U.n.value=cam3.near;U.fr.value=cam3.far;inkPaint(f,t,k12);U.fog.value.set(s.fog||'#000');U.fogD.value=s.fogD||0;U.only.value=0;
   if(s.sun){const q=new THREE.Vector3(...s.sun).project(cam3);f._sun=q.z<1?[q.x*.5+.5,q.y*.5+.5]:null}}else U.only.value=1;
  let mot=0;if(f.set){volPass(getSet(f.set),t);if(f.smear!==0){const k=(sh.tk||sh.id),L=camL,pv=new THREE.Matrix4().multiplyMatrices(cam3.projectionMatrix,cam3.matrixWorldInverse);if(L&&L.k===k&&t>L.t&&t-L.t<.06){const ty=1/cam3.projectionMatrix.elements[5],p=PS.mv;p.uniforms.pm.value.copy(L.pv);p.uniforms.cw.value.copy(cam3.matrixWorld);p.uniforms.pj.value.set(ty*W/H,ty);uu(p,{c:CV.texture,d:S0.depthTexture,n:cam3.near,fr:cam3.far,k:f.mb??.42});mot=1}camL={k,t,pv}}}
- U.bo.value=k12%97;U.prt.value=f.prt??1;U.hasF.value=hasF;U.ink.value=f.ink??1;U.blk.value=f.blk??1;U.paint.value=f.paint??1;U.t.value=t;U.sway.value=f.sway||0;pass(mComp,mot?CV:target);if(mot)pass(PS.mv,target);return f}
+ U.bo.value=k12%97;U.prt.value=f.prt??1.7;U.hasF.value=hasF;U.ink.value=f.ink??1;U.blk.value=f.blk??1;U.paint.value=f.paint??1;U.t.value=t;U.sway.value=f.sway||0;pass(mComp,mot?CV:target);if(mot)pass(PS.mv,target);return f}
 // центр влёта — настоящий зрачок героини, если в кадре крупно её глаз
 const eyeC=f=>{const q=(f.ch||[]).find(q=>q.n==='girl'),v=q&&CH.girl;if(!v)return null;let best=null;for(const s of[1,-1]){const p=V3w(v,'head',.0377*s,.0506,.0825);const D=p.distanceTo(cam3.position);if(D>.42){const f=V3w(v,'head',.0377*s,.0506,.3825).sub(p).normalize();if(f.dot(cam3.position.clone().sub(p).normalize())<.15)continue}p.project(cam3);const c=[p.x*.5+.5,p.y*.5+.5],d=Math.hypot(c[0]-.5,c[1]-.5);if(c[0]>.08&&c[0]<.92&&c[1]>.08&&c[1]<.92&&(!best||d<best.d))best={c,d}}return best&&best.c};
 window.renderAt=(t,shots)=>{const i=shots.findIndex(s=>t>=s.a-1e-6&&t<s.b-1e-6),A=shots[i<0?shots.length-1:i];let nx=null,k=0,tr=null;
